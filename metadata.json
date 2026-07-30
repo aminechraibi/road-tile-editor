@@ -1,0 +1,6 @@
+{
+  "name": "2D Road Editor",
+  "description": "Modular 2D drag-and-drop SVG road editor for driving simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
