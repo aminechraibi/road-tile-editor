@@ -23,29 +23,41 @@ const HALF = C / 2; // 80
 const STANDARD_RW = ROAD_WIDTH;
 const NARROW_RW = NARROW_ROAD_WIDTH;
 
-const getBezierPointAndAngle = (t: number, offset: number) => {
-  const p0 = { x: HALF, y: 0 };
-  const p1 = { x: HALF + offset, y: C * 0.3 };
-  const p2 = { x: HALF + offset, y: C * 0.7 };
-  const p3 = { x: HALF, y: C };
-
+const evalCubic = (t: number, p0: { x: number; y: number }, p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }) => {
   const u = 1 - t;
   const tt = t * t;
   const uu = u * u;
   const uuu = uu * u;
   const ttt = tt * t;
-
   const x = uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x;
   const y = uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y;
-
-  // Tangent derivative B'(t)
   const dx = 3 * uu * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * tt * (p3.x - p2.x);
   const dy = 3 * uu * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * tt * (p3.y - p2.y);
-
-  // Pointing North (upstream along curve)
   const angleDeg = (Math.atan2(-dy, -dx) * 180) / Math.PI + 90;
-
   return { x, y, angleDeg };
+};
+
+const getBezierPointAndAngle = (t: number, offset: number) => {
+  const midX = HALF + offset;
+  const halfC = C * 0.5;
+  if (t <= 0.5) {
+    const localT = t * 2;
+    return evalCubic(
+      localT,
+      { x: HALF, y: 0 },
+      { x: HALF, y: C * 0.25 },
+      { x: midX, y: C * 0.25 },
+      { x: midX, y: halfC }
+    );
+  }
+  const localT = (t - 0.5) * 2;
+  return evalCubic(
+    localT,
+    { x: midX, y: halfC },
+    { x: midX, y: C * 0.75 },
+    { x: HALF, y: C * 0.75 },
+    { x: HALF, y: C }
+  );
 };
 
 // Hazard barricade component for dead-ends
@@ -129,27 +141,27 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
   // Unified Straight Road Renderer
   const renderStraightRoad = () => {
     if (bezierOffset && bezierOffset !== 0) {
-      // Bézier Curve Straight Segment
+      // C1-continuous two-half Bezier with vertical tangents at y=0, y=C/2, and y=C
+      // so adjacent tiles always join flush without flared wedges or gaps.
       const getBezierPath = (xOff: number) => {
-        const startX = HALF + xOff;
-        const ctrlX1 = startX + bezierOffset;
-        const ctrlX2 = startX + bezierOffset;
-        return `M ${startX} 0 C ${ctrlX1} ${C * 0.3}, ${ctrlX2} ${C * 0.7}, ${startX} ${C}`;
+        const x = HALF + xOff;
+        const midX = x + bezierOffset;
+        return [
+          `M ${x} 0`,
+          `C ${x} ${C * 0.25}, ${midX} ${C * 0.25}, ${midX} ${C * 0.5}`,
+          `C ${midX} ${C * 0.75}, ${x} ${C * 0.75}, ${x} ${C}`,
+        ].join(' ');
       };
 
       const mainPath = getBezierPath(0);
-      const leftLinePath = getBezierPath(-halfWidth);
-      const rightLinePath = getBezierPath(halfWidth);
 
       return (
         <g clipPath="url(#tileClip_1x1)">
+          {/* Uniform Outer White Shoulder Borders (matches 3px edge lines on straight tiles) */}
+          <path d={mainPath} stroke={ROAD_COLORS.whiteLine} strokeWidth={roadWidth + 3} fill="none" strokeLinecap="butt" />
 
           {/* Asphalt Road Body */}
-          <path d={mainPath} stroke="url(#asphaltPattern)" strokeWidth={roadWidth} fill="none" strokeLinecap="square" />
-
-          {/* Outer White Shoulder Lines */}
-          <path d={leftLinePath} stroke={ROAD_COLORS.whiteLine} strokeWidth="3" fill="none" />
-          <path d={rightLinePath} stroke={ROAD_COLORS.whiteLine} strokeWidth="3" fill="none" />
+          <path d={mainPath} stroke="url(#asphaltPattern)" strokeWidth={roadWidth - 3} fill="none" strokeLinecap="butt" />
 
           {/* Middle Line Markings */}
           {hasMiddleLine && (
@@ -168,10 +180,9 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
               )}
               {middleLineType === 'divided' && (
                 <>
-                  <path d={mainPath} stroke="url(#concreteCurb)" strokeWidth="24" fill="none" />
-                  <path d={getBezierPath(-12)} stroke={ROAD_COLORS.yellowLine} strokeWidth="2" fill="none" />
-                  <path d={getBezierPath(12)} stroke={ROAD_COLORS.yellowLine} strokeWidth="2" fill="none" />
-                  <path d={mainPath} stroke={ROAD_COLORS.grass} strokeWidth="16" fill="none" />
+                  <path d={mainPath} stroke={ROAD_COLORS.yellowLine} strokeWidth="26" fill="none" strokeLinecap="butt" />
+                  <path d={mainPath} stroke="url(#concreteCurb)" strokeWidth="22" fill="none" strokeLinecap="butt" />
+                  <path d={mainPath} stroke={ROAD_COLORS.grass} strokeWidth="16" fill="none" strokeLinecap="butt" />
                 </>
               )}
             </>
@@ -183,7 +194,9 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
             const arrow2 = getBezierPointAndAngle(0.7, bezierOffset);
             return (
               <>
-                <path d={mainPath} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" fill="none" />
+                {(!hasMiddleLine || middleLineType === 'none') && (
+                  <path d={mainPath} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" fill="none" />
+                )}
                 <g transform={`translate(${arrow1.x}, ${arrow1.y}) rotate(${arrow1.angleDeg})`}>
                   <path d="M -8 10 L 0 -10 L 8 10 M 0 -10 L 0 15" stroke={ROAD_COLORS.whiteLine} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
@@ -244,7 +257,9 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
         {/* One-Way Arrow Overlay */}
         {laneMode === 'one_way' && (
           <g>
-            <line x1={HALF} y1={0} x2={HALF} y2={C} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+            {(!hasMiddleLine || middleLineType === 'none') && (
+              <line x1={HALF} y1={0} x2={HALF} y2={C} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+            )}
             <path d={`M ${HALF - 8} 50 L ${HALF} 30 L ${HALF + 8} 50 M ${HALF} 30 L ${HALF} 65`} stroke={ROAD_COLORS.whiteLine} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             <path d={`M ${HALF - 8} 130 L ${HALF} 110 L ${HALF + 8} 130 M ${HALF} 110 L ${HALF} 145`} stroke={ROAD_COLORS.whiteLine} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </g>
@@ -262,16 +277,9 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
   }
 
 
-  // Common bounds for curves and junctions
-  const LEFT_LINE = HALF - STANDARD_RW / 2;
-  const RIGHT_LINE = HALF + STANDARD_RW / 2;
-
   switch (typeId) {
     // --- CURVES ---
     case 'curve_standard': {
-      const rInner = Math.max(0, HALF - halfWidth);
-      const rOuter = HALF + halfWidth;
-
       const getPathD = (off: number) => {
         const r = HALF + off;
         return `M ${C - r} 0 A ${r} ${r} 0 0 0 ${C} ${r}`;
@@ -324,7 +332,9 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
 
             return (
               <>
-                <path d={getPathD(0)} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="12 12" opacity="0.6" fill="none" />
+                {(!hasMiddleLine || middleLineType === 'none') && (
+                  <path d={getPathD(0)} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="12 12" opacity="0.6" fill="none" />
+                )}
                 <g transform={`translate(${x1}, ${y1}) rotate(120)`}>
                   <path d="M -8 10 L 0 -10 L 8 10 M 0 -10 L 0 15" stroke={ROAD_COLORS.whiteLine} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
@@ -356,11 +366,11 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
         L ${leftLine} ${C}
         L ${rightLine} ${C}
         L ${rightLine} ${bottomLine + cornerR}
-        A ${cornerR} ${cornerR} 0 0 0 ${rightLine + cornerR} ${bottomLine}
+        A ${cornerR} ${cornerR} 0 0 1 ${rightLine + cornerR} ${bottomLine}
         L ${C} ${bottomLine}
         L ${C} ${topLine}
         L ${rightLine + cornerR} ${topLine}
-        A ${cornerR} ${cornerR} 0 0 0 ${rightLine} ${topLine - cornerR}
+        A ${cornerR} ${cornerR} 0 0 1 ${rightLine} ${topLine - cornerR}
         L ${rightLine} 0
         Z
       `;
@@ -424,7 +434,9 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
           {/* One-Way Directional Arrows */}
           {laneMode === 'one_way' && (
             <>
-              <path d={`M ${HALF} 0 L ${HALF} ${C} M ${HALF} ${HALF} L ${C} ${HALF}`} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+              {(!hasMiddleLine || middleLineType === 'none') && (
+                <path d={`M ${HALF} 0 L ${HALF} ${C} M ${HALF} ${HALF} L ${C} ${HALF}`} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+              )}
               <g transform="translate(80, 40) rotate(180)">
                 <path d="M -8 10 L 0 -10 L 8 10 M 0 -10 L 0 15" stroke={ROAD_COLORS.whiteLine} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </g>
@@ -544,8 +556,12 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
           {/* One-Way Directional Arrows */}
           {laneMode === 'one_way' && (
             <>
-              <line x1={HALF} y1={0} x2={HALF} y2={C} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
-              <line x1={0} y1={HALF} x2={C} y2={HALF} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+              {(!hasMiddleLine || middleLineType === 'none') && (
+                <>
+                  <line x1={HALF} y1={0} x2={HALF} y2={C} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+                  <line x1={0} y1={HALF} x2={C} y2={HALF} stroke={ROAD_COLORS.whiteLine} strokeWidth="2" strokeDasharray="10 10" opacity="0.6" />
+                </>
+              )}
               <g transform="translate(80, 35) rotate(180)">
                 <path d="M -8 10 L 0 -10 L 8 10 M 0 -10 L 0 15" stroke={ROAD_COLORS.whiteLine} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </g>

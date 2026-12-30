@@ -1,1 +1,93 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --bg-app: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f8fafc;
+  --bg-surface-hover: #e2e8f0;
+  --bg-canvas: #e6edf5;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent-bg: #0284c7;
+  --accent-bg-hover: #0369a1;
+  --accent-text: #ffffff;
+  --accent-soft: #e0f2fe;
+  --accent-soft-text: #0369a1;
+  --accent-border: #7dd3fc;
+  --grid-line: rgba(71, 85, 105, 0.2);
+  --grid-major: rgba(30, 41, 59, 0.32);
+  --focus-ring: #0284c7;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --danger-text: #991b1b;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+  --success-text: #065f46;
+  --warn-bg: #fffbeb;
+  --warn-border: #fde68a;
+  --warn-text: #92400e;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #020617;
+  --bg-surface: #0f172a;
+  --bg-surface-alt: #020617;
+  --bg-surface-hover: #1e293b;
+  --bg-canvas: #0b1320;
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-bg: #0284c7;
+  --accent-bg-hover: #0ea5e9;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(12, 74, 110, 0.45);
+  --accent-soft-text: #7dd3fc;
+  --accent-border: rgba(56, 189, 248, 0.35);
+  --grid-line: rgba(38, 58, 86, 0.4);
+  --grid-major: rgba(56, 85, 125, 0.6);
+  --focus-ring: #38bdf8;
+  --danger-bg: rgba(136, 19, 55, 0.3);
+  --danger-border: rgba(244, 63, 94, 0.35);
+  --danger-text: #fda4af;
+  --success-bg: rgba(6, 78, 59, 0.35);
+  --success-border: rgba(16, 185, 129, 0.35);
+  --success-text: #6ee7b7;
+  --warn-bg: rgba(120, 53, 15, 0.35);
+  --warn-border: rgba(245, 158, 11, 0.35);
+  --warn-text: #fcd34d;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

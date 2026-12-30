@@ -207,8 +207,34 @@ export function runNetworkDiagnostics(tiles: PlacedTile[]): NetworkDiagnostics {
     return ports.some((port) => !port.isBlocked) && !ports.some((port) => port.isConnected);
   }).map((tile) => tile.id);
 
-  // Check if network is a single continuous circuit (simple graph reachability)
-  const isValidCircuit = tiles.length > 1 && openCount === 0 && collisions.length === 0 && unconnectedTiles.length === 0;
+  // Verify full graph reachability across all placed tiles (single connected component)
+  let isFullyConnected = false;
+  if (tiles.length > 1) {
+    const adjacency = new Map<string, Set<string>>();
+    for (const tile of tiles) {
+      adjacency.set(tile.id, new Set());
+    }
+    for (const port of allPorts) {
+      if (port.isConnected && port.connectedTo) {
+        adjacency.get(port.tileId)?.add(port.connectedTo.tileId);
+      }
+    }
+    const visited = new Set<string>([tiles[0].id]);
+    const queue = [tiles[0].id];
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      for (const neighbor of adjacency.get(current) ?? []) {
+        if (!visited.has(neighbor)) {
+          visited.add(neighbor);
+          queue.push(neighbor);
+        }
+      }
+    }
+    isFullyConnected = visited.size === tiles.length;
+  }
+
+  const isValidCircuit =
+    tiles.length > 1 && openCount === 0 && collisions.length === 0 && unconnectedTiles.length === 0 && isFullyConnected;
 
   return {
     totalTiles: tiles.length,

@@ -3,7 +3,7 @@ import { TileCategory, TileDefinition } from '../types/road';
 import { TILE_CATEGORIES, TILE_DEFINITIONS } from '../utils/tileDefinitions';
 import { RoadTileRenderer } from './RoadTileRenderer';
 import { SVGDefs } from './SVGDefs';
-import { Search, Layers, ChevronRight } from 'lucide-react';
+import { Search, Layers } from 'lucide-react';
 
 interface SidebarProps {
   onTileDragStart: (tile: TileDefinition) => void;
@@ -28,28 +28,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
   });
 
   return (
-    <aside className="w-80 h-full bg-slate-900 border-r border-slate-800 flex flex-col z-20 shadow-xl select-none">
+    <aside
+      aria-label="Road tile catalog"
+      className="w-full md:w-64 lg:w-80 shrink-0 h-full bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] flex flex-col z-20 shadow-sm select-none"
+    >
       {/* Search Header */}
-      <div className="p-3 border-b border-slate-800 space-y-2.5">
+      <div className="p-3 border-b border-[var(--border-subtle)] space-y-2.5">
         <div className="relative">
-          <Search className="absolute left-3 top-2.5 text-slate-400" size={16} />
+          <Search className="absolute left-3 top-2.5 text-[var(--text-muted)]" size={16} aria-hidden="true" />
           <input
             type="text"
+            aria-label="Search road tiles"
             placeholder="Search road tiles..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition"
+            className="w-full bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-3 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-bg)] transition"
           />
         </div>
 
         {/* Categories Bar */}
-        <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-slate-800">
+        <div className="flex gap-1 overflow-x-auto pb-1">
           <button
+            type="button"
             onClick={() => setSelectedCategory('all')}
-            className={`px-2.5 py-1 text-xs rounded-md whitespace-nowrap font-medium transition ${
+            aria-pressed={selectedCategory === 'all'}
+            className={`px-2.5 py-1 text-xs rounded-md whitespace-nowrap font-medium transition cursor-pointer ${
               selectedCategory === 'all'
-                ? 'bg-sky-600 text-white'
-                : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-[var(--accent-bg)] text-white'
+                : 'bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]'
             }`}
           >
             All Tiles
@@ -57,11 +63,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {TILE_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setSelectedCategory(cat.id as TileCategory)}
-              className={`px-2.5 py-1 text-xs rounded-md whitespace-nowrap font-medium transition ${
+              aria-pressed={selectedCategory === cat.id}
+              className={`px-2.5 py-1 text-xs rounded-md whitespace-nowrap font-medium transition cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-sky-600 text-white'
-                  : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                  ? 'bg-[var(--accent-bg)] text-white'
+                  : 'bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]'
               }`}
             >
               {cat.name}
@@ -71,10 +79,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Tile Grid Catalog */}
-      <div className="flex-1 overflow-y-auto p-3 grid grid-cols-2 auto-rows-max content-start gap-2.5 scrollbar-thin scrollbar-thumb-slate-800">
+      <div className="flex-1 overflow-y-auto p-3 grid grid-cols-2 auto-rows-max content-start gap-2.5">
         {filteredTiles.map((tile) => (
-          <div
+          <button
             key={tile.id}
+            type="button"
             draggable
             onDragStart={(e) => {
               e.dataTransfer.setData('application/road-tile-id', tile.id);
@@ -82,11 +91,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             onDragEnd={onTileDragEnd}
             onClick={() => onQuickAddTile(tile)}
-            className="group relative bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800/90 hover:border-sky-500/50 rounded-xl p-2 flex flex-col items-center cursor-grab active:cursor-grabbing transition duration-150 shadow-md hover:shadow-sky-950/30"
+            aria-label={`Add ${tile.name}`}
+            className="group relative bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-bg)] rounded-xl p-2 flex flex-col items-center text-left cursor-grab active:cursor-grabbing transition duration-150 shadow-sm"
           >
             {/* SVG Tile Thumbnail Preview */}
-            <div className="w-24 h-24 bg-[#0b1320] rounded-lg overflow-hidden flex items-center justify-center border border-slate-900 group-hover:border-slate-700/60 transition">
-              <svg viewBox={`0 0 ${tile.gridCols * 160} ${tile.gridRows * 160}`} className="w-full h-full">
+            <div className="w-20 h-20 lg:w-24 lg:h-24 bg-[var(--bg-canvas)] rounded-lg overflow-hidden flex items-center justify-center border border-[var(--border-subtle)] transition">
+              <svg viewBox={`0 0 ${tile.gridCols * 160} ${tile.gridRows * 160}`} className="w-full h-full" aria-hidden="true">
                 <SVGDefs />
                 <RoadTileRenderer typeId={tile.id} isPreview />
               </svg>
@@ -94,32 +104,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Tile Info */}
             <div className="mt-2 text-center w-full">
-              <h4 className="text-xs font-semibold text-slate-200 group-hover:text-sky-400 transition truncate">
+              <h4 className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-soft-text)] transition truncate">
                 {tile.name}
               </h4>
-              <p className="text-[10px] text-slate-500 truncate mt-0.5">{tile.description}</p>
+              <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">{tile.description}</p>
             </div>
 
             <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition">
-              <span className="p-1 rounded bg-sky-600/90 text-white text-[10px]">Add</span>
+              <span className="px-1.5 py-0.5 rounded bg-[var(--accent-bg)] text-white text-[10px] font-medium">Add</span>
             </div>
-          </div>
+          </button>
         ))}
 
         {filteredTiles.length === 0 && (
-          <div className="col-span-2 py-10 text-center text-slate-500 text-xs">
-            No road tiles found matching "{searchQuery}"
+          <div className="col-span-2 py-10 text-center text-[var(--text-muted)] text-xs">
+            No road tiles found matching &ldquo;{searchQuery}&rdquo;
           </div>
         )}
       </div>
 
       {/* Footer Info */}
-      <div className="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-500 flex items-center justify-between">
+      <div className="p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-[11px] text-[var(--text-muted)] flex items-center justify-between">
         <span className="flex items-center gap-1.5">
-          <Layers size={13} className="text-slate-400" />
+          <Layers size={13} aria-hidden="true" />
           {filteredTiles.length} Tiles Catalog
         </span>
-        <span className="text-slate-400 font-mono">Drag to Canvas</span>
+        <span className="font-mono">Drag to Canvas</span>
       </div>
     </aside>
   );

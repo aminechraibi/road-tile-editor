@@ -3,14 +3,28 @@ import { PlacedTile, TileDefinition, CanvasTransform, RoadNetworkMap } from './t
 import { PRESETS } from './utils/presets';
 import { exportMapToSVG, exportMapToPNG, exportMapToTiledJSON } from './utils/export';
 import { findSnapAlignment } from './utils/geometry';
+import { safeReadJSON, safeRemoveItem, safeWriteJSON } from './utils/storage';
+import {
+  applyTheme,
+  getStoredThemePreference,
+  setStoredThemePreference,
+  subscribeToSystemTheme,
+  ThemePreference,
+} from './utils/theme';
+import { clearDiagnosticEntries, logWarning } from './utils/diagnosticsLogger';
+import { ParsedBackup, validateTilesArray, validateTransform, WorkspaceBackup } from './utils/validation';
 import { Toolbar } from './components/Toolbar';
 import { Sidebar } from './components/Sidebar';
 import { Canvas } from './components/Canvas';
 import { PropertyPanel } from './components/PropertyPanel';
 import { DiagnosticsModal } from './components/DiagnosticsModal';
+import { SettingsModal } from './components/SettingsModal';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { Toast, ToastMessage } from './components/Toast';
 
 const WORKSPACE_STORAGE_KEY = 'road-tile-editor-workspace-v1';
 const DEFAULT_TRANSFORM: CanvasTransform = { x: 120, y: 80, zoom: 0.85 };
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0';
 
 interface SavedWorkspace {
   tiles: PlacedTile[];
@@ -21,33 +35,39 @@ interface SavedWorkspace {
 }
 
 function loadSavedWorkspace(): SavedWorkspace | null {
-  try {
-    const raw = localStorage.getItem(WORKSPACE_STORAGE_KEY);
-    if (!raw) return null;
-    const saved = JSON.parse(raw) as Partial<SavedWorkspace>;
-    if (!Array.isArray(saved.tiles)) return null;
-    return {
-      tiles: saved.tiles,
-      transform: saved.transform ?? DEFAULT_TRANSFORM,
-      showGrid: saved.showGrid ?? true,
-      isSnapEnabled: saved.isSnapEnabled ?? true,
-      activeTool: saved.activeTool === 'pan' ? 'pan' : 'select',
-    };
-  } catch {
+  const saved = safeReadJSON<Partial<SavedWorkspace>>(WORKSPACE_STORAGE_KEY);
+  if (!saved || !Array.isArray(saved.tiles)) return null;
+  const validated = validateTilesArray(saved.tiles);
+  if (validated.ok === false) {
+    logWarning('workspace.load', `Ignored invalid saved workspace: ${validated.error}`);
     return null;
   }
+  return {
+    tiles: validated.data,
+    transform: validateTransform(saved.transform, DEFAULT_TRANSFORM),
+    showGrid: typeof saved.showGrid === 'boolean' ? saved.showGrid : true,
+    isSnapEnabled: typeof saved.isSnapEnabled === 'boolean' ? saved.isSnapEnabled : true,
+    activeTool: saved.activeTool === 'pan' ? 'pan' : 'select',
+  };
 }
 
 const initialWorkspace = loadSavedWorkspace();
 
 export default function App() {
-  // Main road network state with preset default
   const initialTiles = initialWorkspace?.tiles ?? PRESETS.city_loop;
   const [tiles, setTiles] = useState<PlacedTile[]>(initialTiles);
   const tilesRef = useRef<PlacedTile[]>(initialTiles);
   tilesRef.current = tiles;
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [confirmAction, setConfirmAction] = useState<'clear' | 'new' | null>(null);
+  const [pendingMapLoad, setPendingMapLoad] = useState<RoadNetworkMap | null>(null);
+  const [pendingPresetKey, setPendingPresetKey] = useState<string | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<'catalog' | 'inspector' | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() => getStoredThemePreference());
 
   // Undo / Redo history
   const [history, setHistory] = useState<PlacedTile[][]>([initialTiles]);
@@ -64,16 +84,27 @@ export default function App() {
   const [activeTool, setActiveTool] = useState<'select' | 'pan'>(initialWorkspace?.activeTool ?? 'select');
   const [draggedType, setDraggedType] = useState<TileDefinition | null>(null);
 
+  const notify = useCallback((kind: 'info' | 'success' | 'error', text: string) => {
+    setToast({ id: Date.now(), kind, text });
+  }, []);
+
+  useEffect(() => {
+    applyTheme(themePreference);
+    setStoredThemePreference(themePreference);
+    if (themePreference !== 'system') return;
+    return subscribeToSystemTheme(() => {
+      applyTheme('system');
+    });
+  }, [themePreference]);
+
   useEffect(() => {
     const workspace: SavedWorkspace = { tiles, transform, showGrid, isSnapEnabled, activeTool };
-    try {
-      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
-    } catch {
-      // Keep the editor usable when browser storage is unavailable.
+    const result = safeWriteJSON(WORKSPACE_STORAGE_KEY, workspace);
+    if (!result.ok && result.error) {
+      logWarning('workspace.save', result.error);
     }
   }, [tiles, transform, showGrid, isSnapEnabled, activeTool]);
 
-  // Save current state to Undo history stack
   const pushHistory = useCallback((newTiles: PlacedTile[]) => {
     const nextHistory = historyRef.current.slice(0, historyIndexRef.current + 1);
     nextHistory.push(newTiles);
@@ -101,7 +132,6 @@ export default function App() {
     setSelectedTileId(null);
   };
 
-  // Add new tile to map
   const handleAddTile = (newTile: PlacedTile) => {
     const updated = [...tiles, newTile];
     setTiles(updated);
@@ -114,7 +144,6 @@ export default function App() {
     pushHistory(updated);
   };
 
-  // Update existing tile in map
   const handleUpdateTile = (updatedTile: PlacedTile) => {
     const updated = tiles.map((t) => (t.id === updatedTile.id ? updatedTile : t));
     setTiles(updated);
@@ -139,7 +168,6 @@ export default function App() {
     pushHistory(tilesRef.current);
   };
 
-  // Delete tile from map
   const handleDeleteTile = (id: string) => {
     const updated = tiles.filter((t) => t.id !== id);
     setTiles(updated);
@@ -155,7 +183,6 @@ export default function App() {
     setSelectedTileId(null);
   };
 
-  // Duplicate tile
   const handleDuplicateTile = (tile: PlacedTile) => {
     const dup: PlacedTile = {
       ...tile,
@@ -167,32 +194,32 @@ export default function App() {
     setSelectedTileId(dup.id);
   };
 
-  // Quick click add tile from palette
   const handleQuickAddTile = (def: TileDefinition) => {
+    const topZIndex = Math.max(0, ...tiles.map((tile) => tile.zIndex));
     const newTile: PlacedTile = {
       id: `tile_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       typeId: def.id,
       gridX: Math.floor((300 - transform.x) / (160 * transform.zoom)),
       gridY: Math.floor((200 - transform.y) / (160 * transform.zoom)),
       rotation: 0,
-      zIndex: tiles.length + 1,
+      zIndex: topZIndex + 1,
     };
     handleAddTile(newTile);
     setSelectedTileId(newTile.id);
+    setMobilePanel(null);
   };
 
-  // Save map JSON file download
   const handleSaveJSON = () => {
     const mapData: RoadNetworkMap = {
       version: '1.0',
       title: 'Driving Sim Road Map',
       gridSize: 160,
       createdAt: new Date().toISOString(),
-      tiles: tiles,
+      tiles,
     };
 
     const jsonString = JSON.stringify(mapData, null, 2);
-    const blob = new Blob([jsonString], { type: 'application/json' });
+    const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement('a');
@@ -201,39 +228,120 @@ export default function App() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('success', 'Saved road map JSON.');
   };
 
-  // Load map JSON
+  const handleExportBackup = () => {
+    const backup: WorkspaceBackup = {
+      format: 'road-tile-editor-backup',
+      schemaVersion: 1,
+      appVersion: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      preferences: {
+        theme: themePreference,
+      },
+      workspace: {
+        tiles,
+        transform,
+        showGrid,
+        isSnapEnabled,
+        activeTool,
+      },
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `road-editor-backup-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('success', 'Exported workspace backup JSON.');
+  };
+
+  const handleApplyBackup = (backup: ParsedBackup) => {
+    setTiles(backup.tiles);
+    tilesRef.current = backup.tiles;
+    pushHistory(backup.tiles);
+    setSelectedTileId(null);
+    if (backup.transform) setTransform(backup.transform);
+    if (typeof backup.showGrid === 'boolean') setShowGrid(backup.showGrid);
+    if (typeof backup.isSnapEnabled === 'boolean') setIsSnapEnabled(backup.isSnapEnabled);
+    if (backup.activeTool) setActiveTool(backup.activeTool);
+    if (backup.theme) setThemePreference(backup.theme);
+    notify('success', `Restored ${backup.tileCount} tile${backup.tileCount === 1 ? '' : 's'} from backup.`);
+  };
+
+  const handleClearAllData = () => {
+    const emptyDesign: PlacedTile[] = [];
+    tilesRef.current = emptyDesign;
+    historyRef.current = [emptyDesign];
+    historyIndexRef.current = 0;
+    setTiles(emptyDesign);
+    setHistory([emptyDesign]);
+    setHistoryIndex(0);
+    setSelectedTileId(null);
+    setTransform(DEFAULT_TRANSFORM);
+    setShowGrid(true);
+    setIsSnapEnabled(true);
+    setActiveTool('select');
+    setThemePreference('light');
+    clearDiagnosticEntries();
+    safeRemoveItem(WORKSPACE_STORAGE_KEY);
+    notify('success', 'Cleared local workspace data and reset defaults.');
+  };
+
+  const applyLoadedMap = (loadedMap: RoadNetworkMap) => {
+    setTiles(loadedMap.tiles);
+    pushHistory(loadedMap.tiles);
+    setSelectedTileId(null);
+    notify('success', `Loaded ${loadedMap.tiles.length} tile${loadedMap.tiles.length === 1 ? '' : 's'} from JSON.`);
+  };
+
   const handleLoadJSON = (loadedMap: RoadNetworkMap) => {
-    if (Array.isArray(loadedMap.tiles)) {
-      setTiles(loadedMap.tiles);
-      pushHistory(loadedMap.tiles);
-      setSelectedTileId(null);
+    if (tiles.length > 0) {
+      setPendingMapLoad(loadedMap);
+      return;
     }
+    applyLoadedMap(loadedMap);
   };
 
-  // Load Preset route
-  const handleLoadPreset = (presetKey: string) => {
+  const applyPreset = (presetKey: string) => {
     const presetTiles = PRESETS[presetKey];
-    if (presetTiles) {
-      setTiles(presetTiles);
-      pushHistory(presetTiles);
-      setSelectedTileId(null);
+    if (!presetTiles) {
+      notify('error', `Preset "${presetKey}" was not found.`);
+      return;
     }
+    setTiles(presetTiles);
+    pushHistory(presetTiles);
+    setSelectedTileId(null);
+    notify('info', 'Loaded preset route.');
   };
 
-  // Clear Canvas
+  const handleLoadPreset = (presetKey: string) => {
+    if (!PRESETS[presetKey]) {
+      notify('error', `Preset "${presetKey}" was not found.`);
+      return;
+    }
+    if (tiles.length > 0) {
+      setPendingPresetKey(presetKey);
+      return;
+    }
+    applyPreset(presetKey);
+  };
+
   const handleClearCanvas = () => {
     if (tiles.length === 0) return;
-    if (confirm('Are you sure you want to clear all road tiles from the canvas?')) {
-      setTiles([]);
-      pushHistory([]);
-      setSelectedTileId(null);
-    }
+    setConfirmAction('clear');
   };
 
   const handleNewDesign = () => {
-    if (tiles.length > 0 && !confirm('Start a new design? The current canvas will be replaced.')) return;
+    if (tiles.length > 0) {
+      setConfirmAction('new');
+      return;
+    }
     const emptyDesign: PlacedTile[] = [];
     tilesRef.current = emptyDesign;
     historyRef.current = [emptyDesign];
@@ -246,7 +354,28 @@ export default function App() {
     setActiveTool('select');
   };
 
-  // Auto-align nearest roads
+  const handleConfirmAction = () => {
+    if (confirmAction === 'clear') {
+      setTiles([]);
+      pushHistory([]);
+      setSelectedTileId(null);
+      notify('info', 'Cleared all tiles from canvas.');
+    } else if (confirmAction === 'new') {
+      const emptyDesign: PlacedTile[] = [];
+      tilesRef.current = emptyDesign;
+      historyRef.current = [emptyDesign];
+      historyIndexRef.current = 0;
+      setTiles(emptyDesign);
+      setHistory([emptyDesign]);
+      setHistoryIndex(0);
+      setSelectedTileId(null);
+      setTransform(DEFAULT_TRANSFORM);
+      setActiveTool('select');
+      notify('info', 'Started a new blank design.');
+    }
+    setConfirmAction(null);
+  };
+
   const handleAutoFix = () => {
     let updatedTiles = [...tiles];
     let changed = false;
@@ -264,14 +393,16 @@ export default function App() {
     if (changed) {
       setTiles(updatedTiles);
       pushHistory(updatedTiles);
+      notify('success', 'Auto-aligned adjacent road tiles.');
+    } else {
+      notify('info', 'No nearby snap alignments found.');
     }
   };
 
   const selectedTile = tiles.find((t) => t.id === selectedTileId) || null;
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden font-sans">
-      {/* Top Header Toolbar */}
+    <div className="w-screen h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] overflow-hidden font-sans">
       <Toolbar
         showGrid={showGrid}
         isSnapEnabled={isSnapEnabled}
@@ -282,30 +413,37 @@ export default function App() {
         onToggleGrid={() => setShowGrid(!showGrid)}
         onToggleSnap={() => setIsSnapEnabled(!isSnapEnabled)}
         onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         onSelectTool={setActiveTool}
         onSaveJSON={handleSaveJSON}
         onLoadJSON={handleLoadJSON}
-        onExportSVG={() => exportMapToSVG(tiles)}
-        onExportGame={() => exportMapToTiledJSON(tiles)}
-        onExportPNG={() => exportMapToPNG(tiles)}
+        onExportSVG={() => exportMapToSVG(tiles, 160, notify)}
+        onExportGame={() => exportMapToTiledJSON(tiles, 160, notify)}
+        onExportPNG={() => exportMapToPNG(tiles, 160, notify)}
         onClearCanvas={handleClearCanvas}
         onLoadPreset={handleLoadPreset}
         onNewDesign={handleNewDesign}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onNotify={notify}
+        mobilePanel={mobilePanel}
+        onToggleMobilePanel={(panel) => setMobilePanel((cur) => (cur === panel ? null : panel))}
       />
 
-      {/* Main Workspace Layout */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Catalog Sidebar */}
-        <Sidebar
-          onTileDragStart={(def) => setDraggedType(def)}
-          onTileDragEnd={() => setDraggedType(null)}
-          onQuickAddTile={handleQuickAddTile}
-        />
+      <div className="flex-1 flex overflow-hidden relative min-h-0">
+        <div
+          className={`${
+            mobilePanel === 'catalog' ? 'block absolute inset-y-0 left-0 z-40 w-[min(20rem,85vw)] shadow-2xl' : 'hidden'
+          } md:block md:relative md:w-auto md:shadow-none h-full shrink-0`}
+        >
+          <Sidebar
+            onTileDragStart={(def) => setDraggedType(def)}
+            onTileDragEnd={() => setDraggedType(null)}
+            onQuickAddTile={handleQuickAddTile}
+          />
+        </div>
 
-        {/* Center SVG Interactive Canvas Workspace */}
-        <main className="flex-1 h-full relative">
+        <main className="flex-1 h-full relative min-w-0">
           <Canvas
             tiles={tiles}
             selectedTileId={selectedTileId}
@@ -324,20 +462,41 @@ export default function App() {
             onAddTiles={handleAddTiles}
             onDeleteTiles={handleDeleteTiles}
             onTransformChange={setTransform}
+            isModalOpen={
+              isDiagnosticsOpen ||
+              isSettingsOpen ||
+              confirmAction !== null ||
+              pendingMapLoad !== null ||
+              pendingPresetKey !== null
+            }
+            onUndo={handleUndo}
+            onRedo={handleRedo}
           />
         </main>
 
-        {/* Right Inspector Property Panel */}
-        <PropertyPanel
-          selectedTile={selectedTile}
-          totalTilesCount={tiles.length}
-          onUpdateTile={handleUpdateTile}
-          onDeleteTile={handleDeleteTile}
-          onDuplicateTile={handleDuplicateTile}
-        />
+        <div
+          className={`${
+            mobilePanel === 'inspector' ? 'block absolute inset-y-0 right-0 z-40 w-[min(20rem,85vw)] shadow-2xl' : 'hidden'
+          } md:block md:relative md:w-auto md:shadow-none h-full shrink-0`}
+        >
+          <PropertyPanel
+            selectedTile={selectedTile}
+            totalTilesCount={tiles.length}
+            onUpdateTile={handleUpdateTile}
+            onDeleteTile={handleDeleteTile}
+            onDuplicateTile={handleDuplicateTile}
+          />
+        </div>
+
+        {mobilePanel !== null && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobilePanel(null)}
+            className="md:hidden absolute inset-0 z-30 bg-slate-950/40"
+          />
+        )}
       </div>
 
-      {/* Network Diagnostics Test Suite Modal */}
       <DiagnosticsModal
         isOpen={isDiagnosticsOpen}
         tiles={tiles}
@@ -345,6 +504,63 @@ export default function App() {
         onSelectTile={(id) => setSelectedTileId(id)}
         onAutoFix={handleAutoFix}
       />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        themePreference={themePreference}
+        onThemeChange={setThemePreference}
+        tileCount={tiles.length}
+        defaultTransform={DEFAULT_TRANSFORM}
+        onExportBackup={handleExportBackup}
+        onApplyBackup={handleApplyBackup}
+        onClearAllData={handleClearAllData}
+        onNotify={notify}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmAction !== null}
+        title={confirmAction === 'clear' ? 'Clear Canvas?' : 'Start a New Design?'}
+        message={
+          confirmAction === 'clear'
+            ? 'Are you sure you want to remove all road tiles from the canvas?'
+            : 'Starting a new design will replace your current canvas and reset undo history.'
+        }
+        confirmLabel={confirmAction === 'clear' ? 'Clear All' : 'Start New'}
+        variant="danger"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={handleConfirmAction}
+      />
+
+      <ConfirmDialog
+        isOpen={pendingMapLoad !== null}
+        title="Replace Current Map?"
+        message={
+          pendingMapLoad
+            ? `Validated road map "${pendingMapLoad.title}" with ${pendingMapLoad.tiles.length} tile${pendingMapLoad.tiles.length === 1 ? '' : 's'}. Replace your current canvas?`
+            : ''
+        }
+        confirmLabel="Load Map"
+        onCancel={() => setPendingMapLoad(null)}
+        onConfirm={() => {
+          if (pendingMapLoad) applyLoadedMap(pendingMapLoad);
+          setPendingMapLoad(null);
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={pendingPresetKey !== null}
+        title="Load Preset Route?"
+        message="Loading a preset will replace your current road tiles on the canvas."
+        confirmLabel="Load Preset"
+        onCancel={() => setPendingPresetKey(null)}
+        onConfirm={() => {
+          if (pendingPresetKey) applyPreset(pendingPresetKey);
+          setPendingPresetKey(null);
+        }}
+      />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

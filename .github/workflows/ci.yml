@@ -5,9 +5,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -21,17 +26,63 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
-        run: npm test
+        shell: bash
+        run: |
+          set -euo pipefail
+          install_cmd="npm ci"
+          if [ ! -f package-lock.json ]; then
+            echo "::warning::package-lock.json not found; falling back to npm install. Commit package-lock.json for fully reproducible npm ci builds."
+            install_cmd="npm install --no-audit --no-fund"
+          fi
+          for attempt in 1 2 3; do
+            if $install_cmd; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Dependency installation failed after 3 attempts."
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
 
       - name: Type-check
         run: npm run lint
 
-      - name: Build
+      - name: Run tests
+        run: npm test
+
+      - name: Build production bundle
+        env:
+          VITE_BASE_PATH: ./
         run: npm run build
+
+      - name: Verify static build output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/favicon.svg
+          test -f dist/manifest.webmanifest
+          test -f dist/theme-init.js
+          test -d dist/assets
+          if grep -rnE "AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{20,}" dist/; then
+            echo "::error::Potential secret detected in dist/ output."
+            exit 1
+          fi
+          if ls dist/assets/*.map >/dev/null 2>&1; then
+            echo "::error::Source maps should not be emitted in production dist/ output."
+            exit 1
+          fi
+
+      - name: Upload build summary artifact on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-diagnostics
+          path: dist/
+          retention-days: 7
+          if-no-files-found: ignore

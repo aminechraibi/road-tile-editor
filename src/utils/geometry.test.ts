@@ -118,4 +118,29 @@ describe('road connection geometry', () => {
     expect(diagnostics.isValidCircuit).toBe(true);
   });
 
+  it('rejects disconnected closed islands in isValidCircuit', () => {
+    const diagnostics = runNetworkDiagnostics([
+      tile({ id: 'a1', gridX: 0, gridY: 0, endBlocked: true }),
+      tile({ id: 'a2', gridX: 0, gridY: -1, startBlocked: true }),
+      tile({ id: 'b1', gridX: 10, gridY: 0, endBlocked: true }),
+      tile({ id: 'b2', gridX: 10, gridY: -1, startBlocked: true }),
+    ]);
+
+    expect(diagnostics.openEndpointsCount).toBe(0);
+    expect(diagnostics.collisions).toHaveLength(0);
+    expect(diagnostics.unconnectedTiles).toEqual([]);
+    expect(diagnostics.isValidCircuit).toBe(false);
+  });
+
+  it('ships valid, fully connected built-in presets', async () => {
+    const { PRESETS, PRESET_OPTIONS } = await import('./presets');
+    expect(PRESET_OPTIONS.map((p) => p.id).sort()).toEqual(Object.keys(PRESETS).sort());
+    for (const [name, presetTiles] of Object.entries(PRESETS)) {
+      const diagnostics = runNetworkDiagnostics(presetTiles);
+      expect(diagnostics.collisions, `${name} collisions`).toHaveLength(0);
+      expect(diagnostics.openEndpointsCount, `${name} open endpoints`).toBe(0);
+      expect(diagnostics.unconnectedTiles, `${name} unconnected`).toEqual([]);
+      expect(diagnostics.isValidCircuit, `${name} isValidCircuit`).toBe(true);
+    }
+  });
 });

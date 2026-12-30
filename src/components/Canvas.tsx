@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { PlacedTile, TileDefinition, CanvasTransform } from '../types/road';
-import { CELL_SIZE, GRID_LINE_COLOR, GRID_MAJOR_LINE_COLOR } from '../utils/constants';
+import { CELL_SIZE } from '../utils/constants';
 import { TILE_DEFINITIONS } from '../utils/tileDefinitions';
 import {
   analyzePortConnections,
@@ -33,6 +33,9 @@ interface CanvasProps {
   onAddTiles: (tiles: PlacedTile[]) => void;
   onDeleteTiles: (ids: string[]) => void;
   onTransformChange: (t: CanvasTransform) => void;
+  isModalOpen?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 interface SelectionBox {
@@ -61,6 +64,9 @@ export const Canvas: React.FC<CanvasProps> = ({
   onAddTiles,
   onDeleteTiles,
   onTransformChange,
+  isModalOpen = false,
+  onUndo,
+  onRedo,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -175,7 +181,32 @@ export const Canvas: React.FC<CanvasProps> = ({
   // Keyboard actions
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (isModalOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          onRedo?.();
+        } else {
+          onUndo?.();
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        onRedo?.();
+        return;
+      }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
         e.preventDefault();
@@ -236,7 +267,7 @@ export const Canvas: React.FC<CanvasProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedTileIds, tiles, hoverGridPos, isSnapEnabled, onSelectTile, onToolChange, onUpdateTile, onUpdateTiles, onAddTiles, onDeleteTiles]);
+  }, [selectedTileIds, tiles, hoverGridPos, isSnapEnabled, isModalOpen, onUndo, onRedo, onSelectTile, onToolChange, onUpdateTile, onUpdateTiles, onAddTiles, onDeleteTiles]);
 
   // Wheel zoom handling
   const handleWheel = (e: React.WheelEvent) => {
@@ -422,7 +453,6 @@ export const Canvas: React.FC<CanvasProps> = ({
           setSelectedTileIds([]);
           selectedTileIdsRef.current = [];
           onSelectTile(null);
-          onToolChange('pan');
         }
 
         selectionBoxRef.current = null;
@@ -476,13 +506,14 @@ export const Canvas: React.FC<CanvasProps> = ({
 
     const { gridX, gridY } = clientToCanvasCoords(e.clientX, e.clientY);
 
+    const topZIndex = Math.max(0, ...tiles.map((tile) => tile.zIndex));
     let newTile: PlacedTile = {
       id: `tile_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       typeId: def.id,
       gridX: gridX,
       gridY: gridY,
       rotation: 0,
-      zIndex: tiles.length + 1,
+      zIndex: topZIndex + 1,
     };
 
     if (isSnapEnabled) {
@@ -500,7 +531,7 @@ export const Canvas: React.FC<CanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden select-none bg-[#0b1320] ${isPanning ? 'cursor-grabbing' : activeTool === 'pan' ? 'cursor-grab' : 'cursor-default'}`}
+      className={`relative w-full h-full overflow-hidden select-none bg-[var(--bg-canvas)] ${isPanning ? 'cursor-grabbing' : activeTool === 'pan' ? 'cursor-grab' : 'cursor-default'}`}
       onWheel={handleWheel}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -521,21 +552,21 @@ export const Canvas: React.FC<CanvasProps> = ({
                   <path
                     d={`M ${CELL_SIZE} 0 L 0 0 0 ${CELL_SIZE}`}
                     fill="none"
-                    stroke={GRID_LINE_COLOR}
+                    stroke="var(--grid-line)"
                     strokeWidth="1"
                   />
-                  <line x1="40" y1="0" x2="40" y2={CELL_SIZE} stroke={GRID_LINE_COLOR} strokeWidth="0.5" strokeDasharray="2 4" />
-                  <line x1="80" y1="0" x2="80" y2={CELL_SIZE} stroke={GRID_LINE_COLOR} strokeWidth="0.5" strokeDasharray="2 4" />
-                  <line x1="120" y1="0" x2="120" y2={CELL_SIZE} stroke={GRID_LINE_COLOR} strokeWidth="0.5" strokeDasharray="2 4" />
-                  <line x1="0" y1="40" x2={CELL_SIZE} y2="40" stroke={GRID_LINE_COLOR} strokeWidth="0.5" strokeDasharray="2 4" />
-                  <line x1="0" y1="80" x2={CELL_SIZE} y2="80" stroke={GRID_LINE_COLOR} strokeWidth="0.5" strokeDasharray="2 4" />
-                  <line x1="0" y1="120" x2={CELL_SIZE} y2="120" stroke={GRID_LINE_COLOR} strokeWidth="0.5" strokeDasharray="2 4" />
+                  <line x1="40" y1="0" x2="40" y2={CELL_SIZE} stroke="var(--grid-line)" strokeWidth="0.5" strokeDasharray="2 4" />
+                  <line x1="80" y1="0" x2="80" y2={CELL_SIZE} stroke="var(--grid-line)" strokeWidth="0.5" strokeDasharray="2 4" />
+                  <line x1="120" y1="0" x2="120" y2={CELL_SIZE} stroke="var(--grid-line)" strokeWidth="0.5" strokeDasharray="2 4" />
+                  <line x1="0" y1="40" x2={CELL_SIZE} y2="40" stroke="var(--grid-line)" strokeWidth="0.5" strokeDasharray="2 4" />
+                  <line x1="0" y1="80" x2={CELL_SIZE} y2="80" stroke="var(--grid-line)" strokeWidth="0.5" strokeDasharray="2 4" />
+                  <line x1="0" y1="120" x2={CELL_SIZE} y2="120" stroke="var(--grid-line)" strokeWidth="0.5" strokeDasharray="2 4" />
                 </pattern>
               </defs>
 
               <rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#gridPattern)" />
-              <line x1="-10000" y1="0" x2="10000" y2="0" stroke={GRID_MAJOR_LINE_COLOR} strokeWidth="2" />
-              <line x1="0" y1="-10000" x2="0" y2="10000" stroke={GRID_MAJOR_LINE_COLOR} strokeWidth="2" />
+              <line x1="-10000" y1="0" x2="10000" y2="0" stroke="var(--grid-major)" strokeWidth="2" />
+              <line x1="0" y1="-10000" x2="0" y2="10000" stroke="var(--grid-major)" strokeWidth="2" />
             </g>
           )}
 
@@ -699,70 +730,82 @@ export const Canvas: React.FC<CanvasProps> = ({
       {selectedTile && selectedDef && (
         <div
           onMouseDown={(event) => event.stopPropagation()}
-          className="absolute z-30 flex items-center gap-1 bg-slate-900/95 backdrop-blur border border-slate-700 p-1.5 rounded-xl shadow-2xl text-white text-xs"
+          className="absolute z-30 flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1.5 rounded-xl shadow-xl text-[var(--text-primary)] text-xs"
           style={{
             left: `${selectedTile.gridX * CELL_SIZE * transform.zoom + transform.x}px`,
             top: `${selectedTile.gridY * CELL_SIZE * transform.zoom + transform.y - 48}px`,
           }}
         >
-          <span className="px-2 font-medium text-slate-300 border-r border-slate-700 flex items-center gap-1.5">
+          <span className="px-2 font-medium text-[var(--text-secondary)] border-r border-[var(--border-subtle)] flex items-center gap-1.5 whitespace-nowrap">
             {collidingTileIds.has(selectedTile.id) ? (
-              <AlertTriangle size={14} className="text-rose-400" />
+              <AlertTriangle size={14} className="text-rose-500" aria-hidden="true" />
             ) : (
-              <Link2 size={14} className="text-emerald-400" />
+              <Link2 size={14} className="text-emerald-500" aria-hidden="true" />
             )}
             {selectedTileIds.length > 1 ? `${selectedTileIds.length} tiles selected` : `${selectedDef.name} (${selectedTile.rotation}°)`}
           </span>
           <button
+            type="button"
             onClick={rotateSelection}
             title="Rotate 90° (R)"
-            className="p-1.5 hover:bg-slate-800 rounded-lg text-sky-400 transition"
+            aria-label="Rotate selected tiles 90 degrees"
+            className="p-1.5 hover:bg-[var(--bg-surface-hover)] rounded-lg text-[var(--accent-soft-text)] transition cursor-pointer"
           >
-            <RotateCw size={15} />
+            <RotateCw size={15} aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={duplicateSelection}
             title="Duplicate (D)"
-            className="p-1.5 hover:bg-slate-800 rounded-lg text-emerald-400 transition"
+            aria-label="Duplicate selected tiles"
+            className="p-1.5 hover:bg-[var(--bg-surface-hover)] rounded-lg text-emerald-600 dark:text-emerald-400 transition cursor-pointer"
           >
-            <Copy size={15} />
+            <Copy size={15} aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={deleteSelection}
             title="Delete (Del)"
-            className="p-1.5 hover:bg-rose-950/60 hover:text-rose-400 rounded-lg text-slate-400 transition"
+            aria-label="Delete selected tiles"
+            className="p-1.5 hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)] rounded-lg text-[var(--text-muted)] transition cursor-pointer"
           >
-            <Trash2 size={15} />
+            <Trash2 size={15} aria-hidden="true" />
           </button>
         </div>
       )}
 
       {/* Viewport Zoom Controls overlay */}
-      <div className="absolute bottom-5 right-5 z-20 flex items-center gap-1 bg-slate-900/80 backdrop-blur border border-slate-800 p-1 rounded-xl text-slate-300 shadow-xl">
+      <div className="absolute bottom-5 right-5 z-20 flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl text-[var(--text-secondary)] shadow-lg">
         <button
+          type="button"
           onClick={() => onTransformChange({ ...transform, zoom: Math.max(0.25, transform.zoom - 0.15) })}
-          className="p-2 hover:bg-slate-800 rounded-lg transition"
+          className="min-h-9 min-w-9 inline-flex items-center justify-center hover:bg-[var(--bg-surface-hover)] rounded-lg transition cursor-pointer"
           title="Zoom Out"
+          aria-label="Zoom out"
         >
-          <ZoomOut size={16} />
+          <ZoomOut size={16} aria-hidden="true" />
         </button>
-        <span className="w-12 text-center text-xs font-mono font-semibold text-slate-200">
+        <span className="w-12 text-center text-xs font-mono font-semibold text-[var(--text-primary)]">
           {Math.round(transform.zoom * 100)}%
         </span>
         <button
+          type="button"
           onClick={() => onTransformChange({ ...transform, zoom: Math.min(3.0, transform.zoom + 0.15) })}
-          className="p-2 hover:bg-slate-800 rounded-lg transition"
+          className="min-h-9 min-w-9 inline-flex items-center justify-center hover:bg-[var(--bg-surface-hover)] rounded-lg transition cursor-pointer"
           title="Zoom In"
+          aria-label="Zoom in"
         >
-          <ZoomIn size={16} />
+          <ZoomIn size={16} aria-hidden="true" />
         </button>
-        <div className="w-px h-5 bg-slate-800 my-auto mx-0.5" />
+        <div className="w-px h-5 bg-[var(--border-subtle)] my-auto mx-0.5" />
         <button
+          type="button"
           onClick={() => onTransformChange({ x: 100, y: 100, zoom: 1 })}
-          className="p-2 hover:bg-slate-800 rounded-lg transition text-slate-400 hover:text-white"
+          className="min-h-9 min-w-9 inline-flex items-center justify-center hover:bg-[var(--bg-surface-hover)] rounded-lg transition text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           title="Reset View"
+          aria-label="Reset canvas view"
         >
-          <Maximize2 size={16} />
+          <Maximize2 size={16} aria-hidden="true" />
         </button>
       </div>
     </div>

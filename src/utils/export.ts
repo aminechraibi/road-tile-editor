@@ -1,5 +1,8 @@
 import { PlacedTile } from '../types/road';
 import { analyzePortConnections, findTileDef, getEffectiveGridSize } from './geometry';
+import { logError } from './diagnosticsLogger';
+
+export type ExportNotifier = (kind: 'info' | 'success' | 'error', text: string) => void;
 
 export function getExportBounds(tiles: PlacedTile[], gridSize: number = 160, paddingCells: number = 1) {
   if (tiles.length === 0) return null;
@@ -106,10 +109,10 @@ export function getTiledMapData(tiles: PlacedTile[], gridSize: number = 160) {
   };
 }
 
-export function exportMapToTiledJSON(tiles: PlacedTile[], gridSize: number = 160) {
+export function exportMapToTiledJSON(tiles: PlacedTile[], gridSize: number = 160, onNotify?: ExportNotifier) {
   const map = getTiledMapData(tiles, gridSize);
   if (!map) {
-    alert('Canvas is empty. Add some road tiles first!');
+    onNotify?.('error', 'Canvas is empty. Add some road tiles first.');
     return;
   }
   const blob = new Blob([JSON.stringify(map, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -120,7 +123,7 @@ export function exportMapToTiledJSON(tiles: PlacedTile[], gridSize: number = 160
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function getCleanExportSVG(tiles: PlacedTile[], gridSize: number = 160): {
@@ -187,9 +190,9 @@ export function getCleanExportSVG(tiles: PlacedTile[], gridSize: number = 160): 
   return { svgElement: exportSvg, svgString, width, height };
 }
 
-export function exportMapToSVG(tiles: PlacedTile[], gridSize: number = 160) {
+export function exportMapToSVG(tiles: PlacedTile[], gridSize: number = 160, onNotify?: ExportNotifier) {
   if (!tiles || tiles.length === 0) {
-    alert('Canvas is empty. Add some road tiles first!');
+    onNotify?.('error', 'Canvas is empty. Add some road tiles first.');
     return;
   }
 
@@ -205,12 +208,12 @@ export function exportMapToSVG(tiles: PlacedTile[], gridSize: number = 160) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportPNG(tiles: PlacedTile[], gridSize: number = 160) {
+export function exportPNG(tiles: PlacedTile[], gridSize: number = 160, onNotify?: ExportNotifier) {
   if (!tiles || tiles.length === 0) {
-    alert('Canvas is empty. Add some road tiles first!');
+    onNotify?.('error', 'Canvas is empty. Add some road tiles first.');
     return;
   }
 
@@ -249,7 +252,8 @@ export function exportPNG(tiles: PlacedTile[], gridSize: number = 160) {
   };
 
   image.onerror = (err) => {
-    console.error('Failed to render PNG export image:', err);
+    logError('exportPNG', err, 'Failed to render PNG export image.');
+    onNotify?.('error', 'Failed to render PNG export image.');
     URL.revokeObjectURL(blobUrl);
   };
 
