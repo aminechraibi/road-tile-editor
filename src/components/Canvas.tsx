@@ -12,7 +12,12 @@ import {
   CalculatedPort,
 } from '../utils/geometry';
 import { RoadTileRenderer } from './RoadTileRenderer';
+import { VehicleRenderer } from './VehicleRenderer';
 import { SVGDefs } from './SVGDefs';
+import { PlacedVehicle, VehicleDefinition, VehicleRuntimeFeedback } from '../types/vehicle';
+import { getVehicleDefinition, VEHICLE_DEFINITIONS } from '../utils/vehicleDefinitions';
+import { getSuggestedHeading, validateVehiclePlacement } from '../utils/roadNavigation';
+import { detectAllVehicleCollisions } from '../utils/vehicleCollision';
 import { RotateCw, Copy, Trash2, ZoomIn, ZoomOut, Maximize2, Link2, AlertTriangle } from 'lucide-react';
 
 interface CanvasProps {
@@ -36,6 +41,15 @@ interface CanvasProps {
   isModalOpen?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  vehicles?: PlacedVehicle[];
+  selectedVehicleId?: string | null;
+  vehicleFeedbackById?: Record<string, VehicleRuntimeFeedback>;
+  draggedVehicle?: VehicleDefinition | null;
+  onSelectVehicle?: (id: string | null) => void;
+  onDropVehicle?: (def: VehicleDefinition, x: number, y: number) => void;
+  onMoveVehicle?: (id: string, x: number, y: number, heading?: number) => void;
+  onRotateVehicle?: (id: string, deltaDeg: number) => void;
+  onDeleteVehicle?: (id: string) => void;
 }
 
 interface SelectionBox {
@@ -67,6 +81,15 @@ export const Canvas: React.FC<CanvasProps> = ({
   isModalOpen = false,
   onUndo,
   onRedo,
+  vehicles = [],
+  selectedVehicleId = null,
+  vehicleFeedbackById = {},
+  draggedVehicle = null,
+  onSelectVehicle,
+  onDropVehicle,
+  onMoveVehicle,
+  onRotateVehicle,
+  onDeleteVehicle,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -81,6 +104,21 @@ export const Canvas: React.FC<CanvasProps> = ({
 
   // Hovered drag snap position indicator
   const [hoverGridPos, setHoverGridPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoverVehicleGhost, setHoverVehicleGhost] = useState<{
+    x: number;
+    y: number;
+    heading: number;
+    width: number;
+    length: number;
+    valid: boolean;
+  } | null>(null);
+  const movingVehicleIdRef = useRef<string | null>(null);
+  const vehiclesRef = useRef(vehicles);
+  vehiclesRef.current = vehicles;
+  const onMoveVehicleRef = useRef(onMoveVehicle);
+  onMoveVehicleRef.current = onMoveVehicle;
+  const onSelectVehicleRef = useRef(onSelectVehicle);
+  onSelectVehicleRef.current = onSelectVehicle;
 
   const selectedTile = tiles.find((t) => t.id === selectedTileId);
   const selectedDef = selectedTile ? TILE_DEFINITIONS.find((d) => d.id === selectedTile.typeId) : null;
@@ -161,6 +199,8 @@ export const Canvas: React.FC<CanvasProps> = ({
     collidingTileIds.add(c.tileId1);
     collidingTileIds.add(c.tileId2);
   });
+  const vehicleCollisionMap = detectAllVehicleCollisions(vehicles).byVehicleId;
+  const sortedVehicles = [...vehicles].sort((a, b) => a.zIndex - b.zIndex);
 
   // Convert client viewport coordinates to Canvas Grid coordinates
   const clientToCanvasCoords = useCallback(
@@ -248,6 +288,23 @@ export const Canvas: React.FC<CanvasProps> = ({
         return;
       }
 
+      if (selectedVehicleId) {
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          onRotateVehicle?.(selectedVehicleId, e.shiftKey ? -15 : 90);
+          return;
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          onDeleteVehicle?.(selectedVehicleId);
+          return;
+        }
+        if (e.key === 'Escape') {
+          onSelectVehicle?.(null);
+          return;
+        }
+      }
+
       if (selectedTileIds.length === 0) return;
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
@@ -267,7 +324,7 @@ export const Canvas: React.FC<CanvasProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedTileIds, tiles, hoverGridPos, isSnapEnabled, isModalOpen, onUndo, onRedo, onSelectTile, onToolChange, onUpdateTile, onUpdateTiles, onAddTiles, onDeleteTiles]);
+  }, [selectedTileIds, selectedVehicleId, tiles, hoverGridPos, isSnapEnabled, isModalOpen, onUndo, onRedo, onSelectTile, onSelectVehicle, onRotateVehicle, onDeleteVehicle, onToolChange, onUpdateTile, onUpdateTiles, onAddTiles, onDeleteTiles]);
 
   // Wheel zoom handling
   const handleWheel = (e: React.WheelEvent) => {
@@ -311,6 +368,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     });
 
     if (clicked) {
+      onSelectVehicle?.(null);
       onToolChange('select');
       const currentSelection = selectedTileIdsRef.current;
       if (e.ctrlKey || e.metaKey) {
@@ -374,10 +432,40 @@ export const Canvas: React.FC<CanvasProps> = ({
   // Window pointer move and up handling for seamless smooth dragging
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
-      if (!movingTileIdRef.current && !isPanningRef.current && !selectionBoxRef.current) return;
+      if (!movingTileIdRef.current && !movingVehicleIdRef.current && !isPanningRef.current && !selectionBoxRef.current) return;
 
       const { x, y, gridX, gridY } = clientToCanvasCoords(e.clientX, e.clientY);
       setHoverGridPos({ x: gridX, y: gridY });
+
+      if (movingVehicleIdRef.current) {
+        const vId = movingVehicleIdRef.current;
+        const moving = vehiclesRef.current.find((v) => v.id === vId);
+        if (!moving) return;
+        const vDef = getVehicleDefinition(moving.typeId);
+        const suggestedHeading = getSuggestedHeading(x, y, tilesRef.current);
+        const keepHeading = Math.abs(moving.speed) < 1 ? moving.heading : suggestedHeading;
+        const checkSame = validateVehiclePlacement(x, y, keepHeading, vDef, tilesRef.current, vehiclesRef.current, vId);
+        if (checkSame.valid) {
+          setHoverVehicleGhost(null);
+          onMoveVehicleRef.current?.(vId, x, y, keepHeading);
+        } else {
+          const checkAligned = validateVehiclePlacement(x, y, suggestedHeading, vDef, tilesRef.current, vehiclesRef.current, vId);
+          if (checkAligned.valid) {
+            setHoverVehicleGhost(null);
+            onMoveVehicleRef.current?.(vId, x, y, suggestedHeading);
+          } else {
+            setHoverVehicleGhost({
+              x,
+              y,
+              heading: keepHeading,
+              width: vDef.width,
+              length: vDef.length,
+              valid: false,
+            });
+          }
+        }
+        return;
+      }
 
       if (selectionBoxRef.current) {
         const updatedBox = { ...selectionBoxRef.current, endX: x, endY: y };
@@ -453,10 +541,15 @@ export const Canvas: React.FC<CanvasProps> = ({
           setSelectedTileIds([]);
           selectedTileIdsRef.current = [];
           onSelectTile(null);
+          onSelectVehicle?.(null);
         }
 
         selectionBoxRef.current = null;
         setSelectionBox(null);
+      }
+      if (movingVehicleIdRef.current) {
+        movingVehicleIdRef.current = null;
+        setHoverVehicleGhost(null);
       }
       if (didMoveTilesRef.current) {
         onCommitPreview();
@@ -493,18 +586,44 @@ export const Canvas: React.FC<CanvasProps> = ({
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
-    const { gridX, gridY } = clientToCanvasCoords(e.clientX, e.clientY);
+    const { x, y, gridX, gridY } = clientToCanvasCoords(e.clientX, e.clientY);
+    if (draggedVehicle) {
+      const heading = getSuggestedHeading(x, y, tiles);
+      const check = validateVehiclePlacement(x, y, heading, draggedVehicle, tiles, vehicles);
+      setHoverVehicleGhost({
+        x,
+        y,
+        heading,
+        width: draggedVehicle.width,
+        length: draggedVehicle.length,
+        valid: check.valid,
+      });
+      setHoverGridPos(null);
+      return;
+    }
+    setHoverVehicleGhost(null);
     setHoverGridPos({ x: gridX, y: gridY });
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
+    const { x, y, gridX, gridY } = clientToCanvasCoords(e.clientX, e.clientY);
+
+    const vehicleTypeId = e.dataTransfer.getData('application/road-vehicle-id');
+    const vDef = vehicleTypeId
+      ? VEHICLE_DEFINITIONS.find((v) => v.id === vehicleTypeId) ?? draggedVehicle
+      : draggedVehicle;
+    if (vDef && onDropVehicle) {
+      onDropVehicle(vDef, x, y);
+      setHoverVehicleGhost(null);
+      setHoverGridPos(null);
+      return;
+    }
+
     const typeId = e.dataTransfer.getData('application/road-tile-id');
     const def = TILE_DEFINITIONS.find((d) => d.id === typeId) || draggedType;
 
     if (!def) return;
-
-    const { gridX, gridY } = clientToCanvasCoords(e.clientX, e.clientY);
 
     const topZIndex = Math.max(0, ...tiles.map((tile) => tile.zIndex));
     let newTile: PlacedTile = {
@@ -526,6 +645,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     onAddTile(newTile);
     onSelectTile(newTile.id);
     setHoverGridPos(null);
+    setHoverVehicleGhost(null);
   };
 
   return (
@@ -707,6 +827,53 @@ export const Canvas: React.FC<CanvasProps> = ({
               strokeDasharray={`${6 / transform.zoom} ${4 / transform.zoom}`}
               pointerEvents="none"
             />
+          )}
+
+          {/* Placed Vehicles Layer */}
+          <g id="vehicles-layer" data-export-exclude="true">
+            {sortedVehicles.map((vehicle) => {
+              const feedback = vehicleFeedbackById[vehicle.id];
+              const isColliding =
+                (vehicleCollisionMap[vehicle.id]?.length ?? 0) > 0 ||
+                feedback?.blockedBy === 'vehicle_collision';
+              return (
+                <VehicleRenderer
+                  key={vehicle.id}
+                  vehicle={vehicle}
+                  isSelected={vehicle.id === selectedVehicleId}
+                  isColliding={isColliding}
+                  feedback={feedback}
+                  onPointerDown={(_e, v) => {
+                    onSelectTile(null);
+                    setSelectedTileIds([]);
+                    selectedTileIdsRef.current = [];
+                    onSelectVehicleRef.current?.(v.id);
+                    movingVehicleIdRef.current = v.id;
+                  }}
+                />
+              );
+            })}
+          </g>
+
+          {/* Drag Hover Vehicle Footprint Indicator */}
+          {hoverVehicleGhost && (
+            <g
+              data-export-exclude="true"
+              transform={`translate(${hoverVehicleGhost.x}, ${hoverVehicleGhost.y}) rotate(${hoverVehicleGhost.heading})`}
+              pointerEvents="none"
+            >
+              <rect
+                x={-hoverVehicleGhost.width / 2 - 2}
+                y={-hoverVehicleGhost.length / 2 - 2}
+                width={hoverVehicleGhost.width + 4}
+                height={hoverVehicleGhost.length + 4}
+                rx={6}
+                fill={hoverVehicleGhost.valid ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.28)'}
+                stroke={hoverVehicleGhost.valid ? '#10b981' : '#f43f5e'}
+                strokeWidth="2.5"
+                strokeDasharray="5 3"
+              />
+            </g>
           )}
 
           {/* Drag Hover Preview Indicator */}

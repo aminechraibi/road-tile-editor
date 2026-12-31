@@ -13,7 +13,8 @@ export type TileCategory =
   | 'straights'
   | 'curves'
   | 'junctions'
-  | 'roundabouts';
+  | 'roundabouts'
+  | 'parking';
 
 export interface TileDefinition {
   id: string;

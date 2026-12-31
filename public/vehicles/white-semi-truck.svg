@@ -1,0 +1,573 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 484" width="164" height="484">
+	<defs>
+		<linearGradient id="g1" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.975,0,0,46.446,145.184,458.311)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g2" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.975,0,0,46.445,145.184,402.403)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g3" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.975,0,0,46.445,145.184,280.763)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g4" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.975,0,0,46.445,145.184,224.856)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g5" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.977,0,0,46.446,.109,458.311)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g6" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.977,0,0,46.445,.109,402.403)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g7" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.977,0,0,46.445,.109,280.763)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g8" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(17.977,0,0,46.445,.109,224.856)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g9" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(161.217,0,0,358.866,.122,141.157)">
+			<stop offset="0" stop-color="#dedede"/>
+			<stop offset=".076" stop-color="#cecece"/>
+			<stop offset=".898" stop-color="#acafae"/>
+			<stop offset="1" stop-color="#7b7d7c"/>
+		</linearGradient>
+		<linearGradient id="g10" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(261.365,261.365,-261.365,261.365,242.456,-77.029)">
+			<stop offset="0" stop-color="#f7f7f7"/>
+			<stop offset=".165" stop-color="#f2f2f2"/>
+			<stop offset=".513" stop-color="#d6d6d6"/>
+			<stop offset=".847" stop-color="#dfdfdf"/>
+			<stop offset="1" stop-color="#dbdbdb"/>
+		</linearGradient>
+		<linearGradient id="g11" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.566,0,0,389.105,16.935,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g12" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,30.739,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g13" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,44.544,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g14" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,58.349,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g15" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,72.153,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g16" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,85.958,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g17" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,99.763,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g18" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,113.568,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g19" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,127.372,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g20" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(10.563,0,0,389.105,141.177,150.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset=".59" stop-color="#dcdcdc"/>
+			<stop offset="1" stop-color="#b8b8b8"/>
+		</linearGradient>
+		<linearGradient id="g21" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(126.5,0,0,85.07,18.969,.099)">
+			<stop offset="0" stop-color="#d1d1d1"/>
+			<stop offset="1" stop-color="#a8abaa"/>
+		</linearGradient>
+		<linearGradient id="g22" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(126.5,0,0,32.56,18.969,.099)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#0c0d0d"/>
+		</linearGradient>
+		<radialGradient id="g23" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(48.533,0,0,48.533,82.218,42.605)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</radialGradient>
+		<linearGradient id="g24" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(104.766,0,0,32.014,29.805,50.575)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#0c0d0d"/>
+		</linearGradient>
+		<linearGradient id="g25" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(.999,0,0,1.87,38.513,64.074)">
+			<stop offset="0" stop-color="#f7f7f7"/>
+			<stop offset="1" stop-color="#d9d9d9"/>
+		</linearGradient>
+		<linearGradient id="g26" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(.999,0,0,1.87,125.924,64.074)">
+			<stop offset="0" stop-color="#d9d9d9"/>
+			<stop offset="1" stop-color="#f7f7f7"/>
+		</linearGradient>
+		<linearGradient id="g27" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,47.959,-100.431,0,96.642,77.429)">
+			<stop offset="0" stop-color="#d1d1d1"/>
+			<stop offset="1" stop-color="#a8abaa"/>
+		</linearGradient>
+		<linearGradient id="g28" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,46.796,-88.133,0,97.866,78.894)">
+			<stop offset="0" stop-color="#f7f7f7"/>
+			<stop offset="1" stop-color="#dbdbdb"/>
+		</linearGradient>
+		<linearGradient id="g29" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(3.887,34.318,-23.303,2.639,164.024,64.176)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<radialGradient id="g30" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(7.326,0,0,7.326,150.669,76.141)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d2d6d5"/>
+		</radialGradient>
+		<linearGradient id="g31" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(18.766,0,0,6.658,141.208,75.128)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g32" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-3.887,34.318,-23.303,-2.639,.351,64.176)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<radialGradient id="g33" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-7.326,0,0,-7.326,13.706,76.141)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d2d6d5"/>
+		</radialGradient>
+		<linearGradient id="g34" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-18.766,0,0,-6.658,23.167,75.128)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g35" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(72.469,0,0,27.684,46.803,51.667)">
+			<stop offset="0" stop-color="#3b3b3b"/>
+			<stop offset="1" stop-color="#000000"/>
+		</linearGradient>
+		<linearGradient id="g36" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(46.451,0,0,4.41,58.994,.099)">
+			<stop offset="0" stop-color="#f7f7f7"/>
+			<stop offset="1" stop-color="#dbdbdb"/>
+		</linearGradient>
+		<linearGradient id="g37" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(14.426,-12.917,19.362,21.625,114.234,6.416)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g38" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(25.873,0,0,13.658,112.156,2.34)">
+			<stop offset="0" stop-color="#f7f7f7"/>
+			<stop offset="1" stop-color="#dbdbdb"/>
+		</linearGradient>
+		<linearGradient id="g39" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.545,-1.383,1.269,1.417,125.539,9.156)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g40" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.545,-1.383,1.269,1.417,128.037,9.773)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g41" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.545,-1.383,1.269,1.417,129.81,11.007)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g42" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.545,-1.383,1.269,1.417,122.798,8.539)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g43" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.545,-1.384,1.269,1.417,120.54,7.921)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g44" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-14.425,-12.916,19.36,-21.623,51.299,6.415)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g45" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-25.872,0,0,-13.658,53.376,2.34)">
+			<stop offset="0" stop-color="#f7f7f7"/>
+			<stop offset="1" stop-color="#dbdbdb"/>
+		</linearGradient>
+		<linearGradient id="g46" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-1.545,-1.383,1.269,-1.417,39.994,9.156)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g47" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-1.545,-1.383,1.269,-1.417,37.494,9.773)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g48" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-1.545,-1.383,1.269,-1.417,35.721,11.007)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g49" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-1.545,-1.383,1.269,-1.417,42.733,8.539)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g50" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-1.545,-1.384,1.269,-1.418,44.991,7.921)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#363b39"/>
+		</linearGradient>
+		<linearGradient id="g51" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(31.946,61.852,-38.965,20.125,251.753,36.869)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g52" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(22.402,43.373,-35.682,18.429,192.878,79.175)">
+			<stop offset="0" stop-color="#3b3b3b"/>
+			<stop offset="1" stop-color="#000000"/>
+		</linearGradient>
+		<linearGradient id="g53" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-31.946,61.852,-38.962,-20.123,-87.309,36.869)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#1b1c1c"/>
+		</linearGradient>
+		<linearGradient id="g54" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(19.236,14.529,-12.611,16.697,39.346,69.68)">
+			<stop offset="0" stop-color="#000000"/>
+			<stop offset="1" stop-color="#3b3b3b"/>
+		</linearGradient>
+		<linearGradient id="g55" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,49.251,-75.473,0,96.871,86.638)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#8f8f8f"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp1">
+			<path d="m71.66 18.41h-1.96c-0.55 0-1-0.45-1-1 0-0.56 0.45-1 1-1h1.96z"/>
+		</clipPath>
+		<linearGradient id="g56" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,65.703,16.406)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<linearGradient id="g57" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-25.031,0,69.703,16.406)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp2">
+			<path d="m92.78 16.41h1.95c0.56 0 1 0.44 1 1 0 0.55-0.44 1-1 1h-1.95z"/>
+		</clipPath>
+		<linearGradient id="g58" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,92.775,16.406)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp3">
+			<path d="m66.66 24.23h-1.96c-0.55 0-1-0.45-1-1 0-0.55 0.45-1 1-1h1.96z"/>
+		</clipPath>
+		<linearGradient id="g59" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,60.703,22.23)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<linearGradient id="g60" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-35.031,0,64.703,22.23)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp4">
+			<path d="m97.78 22.23h1.95c0.56 0 1 0.45 1 1 0 0.55-0.44 1-1 1h-1.95z"/>
+		</clipPath>
+		<linearGradient id="g61" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,97.775,22.23)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp5">
+			<path d="m61.66 30.05h-1.96c-0.55 0-1-0.44-1-1 0-0.55 0.45-1 1-1h1.96z"/>
+		</clipPath>
+		<linearGradient id="g62" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,55.703,28.053)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<linearGradient id="g63" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-45.031,0,59.703,28.053)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp6">
+			<path d="m102.78 28.05h1.95c0.56 0 1 0.45 1 1 0 0.56-0.44 1-1 1h-1.95z"/>
+		</clipPath>
+		<linearGradient id="g64" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,102.775,28.053)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp7">
+			<path d="m56.66 35.88l-1.96-0.01c-0.55 0-1-0.44-1-1 0-0.55 0.45-1 1-1h1.96z"/>
+		</clipPath>
+		<linearGradient id="g65" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,50.703,33.875)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<linearGradient id="g66" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-55.031,0,54.703,33.875)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp8">
+			<path d="m107.78 33.88l1.95-0.01c0.56 0 1 0.45 1 1 0 0.56-0.44 1-1 1h-1.95z"/>
+		</clipPath>
+		<linearGradient id="g67" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,107.775,33.875)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp9">
+			<path d="m51.66 41.7h-1.96c-0.55 0-1-0.45-1-1 0-0.55 0.45-1 1-1h1.96z"/>
+		</clipPath>
+		<linearGradient id="g68" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,45.703,39.699)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<linearGradient id="g69" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-65.031,0,49.703,39.699)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp10">
+			<path d="m112.78 39.7h1.95c0.56 0 1 0.45 1 1 0 0.55-0.44 1-1 1h-1.95z"/>
+		</clipPath>
+		<linearGradient id="g70" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,2,-5.959,0,112.775,39.699)">
+			<stop offset="0" stop-color="#ffffff"/>
+			<stop offset="1" stop-color="#d6d6d6"/>
+		</linearGradient>
+		<linearGradient id="g71" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(114.764,0,0,3.332,24.84,137.825)">
+			<stop offset="0" stop-color="#363b39"/>
+			<stop offset="1" stop-color="#0c0d0d"/>
+		</linearGradient>
+	</defs>
+	<style>
+		.s0 { fill: url(#g1) } 
+		.s1 { fill: url(#g2) } 
+		.s2 { fill: url(#g3) } 
+		.s3 { fill: url(#g4) } 
+		.s4 { fill: url(#g5) } 
+		.s5 { fill: url(#g6) } 
+		.s6 { fill: url(#g7) } 
+		.s7 { fill: url(#g8) } 
+		.s8 { fill: url(#g9) } 
+		.s9 { fill: url(#g10) } 
+		.s10 { mix-blend-mode: multiply;fill: url(#g11) } 
+		.s11 { mix-blend-mode: multiply;fill: url(#g12) } 
+		.s12 { mix-blend-mode: multiply;fill: url(#g13) } 
+		.s13 { mix-blend-mode: multiply;fill: url(#g14) } 
+		.s14 { mix-blend-mode: multiply;fill: url(#g15) } 
+		.s15 { mix-blend-mode: multiply;fill: url(#g16) } 
+		.s16 { mix-blend-mode: multiply;fill: url(#g17) } 
+		.s17 { mix-blend-mode: multiply;fill: url(#g18) } 
+		.s18 { mix-blend-mode: multiply;fill: url(#g19) } 
+		.s19 { mix-blend-mode: multiply;fill: url(#g20) } 
+		.s20 { fill: url(#g21) } 
+		.s21 { fill: #f7941e } 
+		.s22 { fill: url(#g22) } 
+		.s23 { fill: url(#g23) } 
+		.s24 { fill: #000000 } 
+		.s25 { fill: url(#g24) } 
+		.s26 { fill: url(#g25) } 
+		.s27 { fill: url(#g26) } 
+		.s28 { fill: url(#g27) } 
+		.s29 { fill: url(#g28) } 
+		.s30 { fill: url(#g29) } 
+		.s31 { fill: url(#g30) } 
+		.s32 { fill: url(#g31) } 
+		.s33 { fill: url(#g32) } 
+		.s34 { fill: url(#g33) } 
+		.s35 { fill: url(#g34) } 
+		.s36 { mix-blend-mode: screen;fill: url(#g35) } 
+		.s37 { fill: url(#g36) } 
+		.s38 { mix-blend-mode: multiply;fill: url(#g37) } 
+		.s39 { fill: url(#g38) } 
+		.s40 { mix-blend-mode: screen;fill: url(#g39) } 
+		.s41 { mix-blend-mode: screen;fill: url(#g40) } 
+		.s42 { mix-blend-mode: screen;fill: url(#g41) } 
+		.s43 { mix-blend-mode: screen;fill: url(#g42) } 
+		.s44 { mix-blend-mode: screen;fill: url(#g43) } 
+		.s45 { mix-blend-mode: multiply;fill: url(#g44) } 
+		.s46 { fill: url(#g45) } 
+		.s47 { mix-blend-mode: screen;fill: url(#g46) } 
+		.s48 { mix-blend-mode: screen;fill: url(#g47) } 
+		.s49 { mix-blend-mode: screen;fill: url(#g48) } 
+		.s50 { mix-blend-mode: screen;fill: url(#g49) } 
+		.s51 { mix-blend-mode: screen;fill: url(#g50) } 
+		.s52 { fill: url(#g51) } 
+		.s53 { mix-blend-mode: screen;fill: url(#g52) } 
+		.s54 { fill: url(#g53) } 
+		.s55 { mix-blend-mode: screen;fill: url(#g54) } 
+		.s56 { mix-blend-mode: multiply;fill: url(#g55) } 
+		.s57 { fill: url(#g56) } 
+		.s58 { fill: url(#g57) } 
+		.s59 { fill: url(#g58) } 
+		.s60 { fill: url(#g59) } 
+		.s61 { fill: url(#g60) } 
+		.s62 { fill: url(#g61) } 
+		.s63 { fill: url(#g62) } 
+		.s64 { fill: url(#g63) } 
+		.s65 { fill: url(#g64) } 
+		.s66 { fill: url(#g65) } 
+		.s67 { fill: url(#g66) } 
+		.s68 { fill: url(#g67) } 
+		.s69 { fill: url(#g68) } 
+		.s70 { fill: url(#g69) } 
+		.s71 { fill: url(#g70) } 
+		.s72 { fill: #d6d6d6 } 
+		.s73 { fill: url(#g71) } 
+		.s74 { fill: #e3e3e3 } 
+		.s75 { fill: #c9c9c9 } 
+	</style>
+	<g id="&lt;Group&gt;">
+		<g id="&lt;Group&gt;">
+			<g id="&lt;Group&gt;">
+				<g id="&lt;Group&gt;">
+					<g id="&lt;Group&gt;">
+						<g id="&lt;Group&gt;">
+							<g id="&lt;Group&gt;">
+								<path id="&lt;Path&gt;" class="s0" d="m159.16 411.86h-9.98c-2.21 0-4 1.79-4 4v38.45c0 2.21 1.79 4 4 4h9.98c2.21 0 4-1.79 4-4v-38.45c0-2.21-1.79-4-4-4z"/>
+								<path id="&lt;Path&gt;" class="s1" d="m159.16 355.96h-9.98c-2.21 0-4 1.79-4 4v38.44c0 2.21 1.79 4 4 4h9.98c2.21 0 4-1.79 4-4v-38.44c0-2.21-1.79-4-4-4z"/>
+							</g>
+							<g id="&lt;Group&gt;">
+								<path id="&lt;Path&gt;" class="s2" d="m159.16 234.32h-9.98c-2.21 0-4 1.79-4 4v38.44c0 2.21 1.79 4 4 4h9.98c2.21 0 4-1.79 4-4v-38.44c0-2.21-1.79-4-4-4z"/>
+								<path id="&lt;Path&gt;" class="s3" d="m159.16 178.41h-9.98c-2.21 0-4 1.79-4 4v38.45c0 2.2 1.79 4 4 4h9.98c2.21 0 4-1.8 4-4v-38.45c0-2.21-1.79-4-4-4z"/>
+							</g>
+							<g id="&lt;Group&gt;">
+								<path id="&lt;Path&gt;" class="s4" d="m14.09 411.86h-9.98c-2.21 0-4 1.79-4 4v38.45c0 2.21 1.79 4 4 4h9.98c2.2 0 4-1.79 4-4v-38.45c0-2.21-1.8-4-4-4z"/>
+								<path id="&lt;Path&gt;" class="s5" d="m14.09 355.96h-9.98c-2.21 0-4 1.79-4 4v38.44c0 2.21 1.79 4 4 4h9.98c2.2 0 4-1.79 4-4v-38.44c0-2.21-1.8-4-4-4z"/>
+							</g>
+							<g id="&lt;Group&gt;">
+								<path id="&lt;Path&gt;" class="s6" d="m14.09 234.32h-9.98c-2.21 0-4 1.79-4 4v38.44c0 2.21 1.79 4 4 4h9.98c2.2 0 4-1.79 4-4v-38.44c0-2.21-1.8-4-4-4z"/>
+								<path id="&lt;Path&gt;" class="s7" d="m14.09 178.41h-9.98c-2.21 0-4 1.79-4 4v38.45c0 2.2 1.79 4 4 4h9.98c2.2 0 4-1.8 4-4v-38.45c0-2.21-1.8-4-4-4z"/>
+							</g>
+							<path id="&lt;Path&gt;" class="s8" d="m149.65 483.58h-134.86c-5.24 0-9.48-4.25-9.48-9.48v-323.46c0-5.24 4.24-9.48 9.48-9.48h134.86c5.24 0 9.49 4.24 9.49 9.48v323.46c0 5.23-4.25 9.48-9.49 9.48z"/>
+							<path id="&lt;Path&gt;" class="s9" d="m14.79 474.1v-323.46h134.86v323.46z"/>
+							<path id="&lt;Path&gt;" class="s10" d="m26.56 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s11" d="m40.36 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s12" d="m54.17 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s13" d="m67.97 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s14" d="m81.78 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s15" d="m95.58 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s16" d="m109.39 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s17" d="m123.19 474.1h-8.78v-323.46h8.78z"/>
+							<path id="&lt;Path&gt;" class="s18" d="m137 474.1h-8.79v-323.46h8.79z"/>
+							<path id="&lt;Path&gt;" class="s19" d="m150.8 474.1h-8.78v-323.46h8.78z"/>
+							<g id="&lt;Group&gt;">
+								<path id="&lt;Path&gt;" class="s20" d="m18.97 58.48v-28.64c0-20.4 16.54-29.74 36.94-29.74h52.61c20.41 0 36.95 9.34 36.95 29.74v28.64l-8.21 25.67-109.52 1.02z"/>
+								<path id="&lt;Path&gt;" class="s21" d="m27.78 26.41c0.54-0.07 0.93-0.6 0.93-1.16 0.02-2.25 0.88-4.41 2.41-6.06 0.38-0.42 0.46-1.06 0.11-1.49-0.34-0.43-1.08-0.4-1.57 0.13-1.87 2.01-2.92 4.66-2.94 7.4-0.01 0.72 0.51 1.25 1.06 1.18z"/>
+								<path id="&lt;Path&gt;" class="s21" d="m136.65 26.41c-0.55-0.07-0.93-0.6-0.94-1.16-0.02-2.25-0.88-4.41-2.41-6.06-0.38-0.42-0.46-1.06-0.11-1.49 0.35-0.43 1.09-0.4 1.57 0.13 1.87 2.01 2.92 4.66 2.95 7.4 0 0.72-0.52 1.25-1.06 1.18z"/>
+								<path id="&lt;Path&gt;" class="s22" d="m108.52 0.1h-52.61c-20.4 0-36.94 9.34-36.94 29.74v2.82c0-7.16 2.07-12.22 5.59-15.83 6.52-8.35 18.1-12.32 31.35-12.32h52.61c13.25 0 24.84 3.97 31.36 12.32 3.52 3.61 5.59 8.67 5.59 15.83v-2.82c0-20.4-16.54-29.74-36.95-29.74z"/>
+								<path id="&lt;Path&gt;" class="s23" d="m22.63 58.03l4.78-28.19c0-19.22 19.93-21.3 28.5-21.3h52.61c8.57 0 28.5 2.08 28.5 21.3l4.78 28.19-10.72 17.73-97.25 0.91z"/>
+								<path id="&lt;Path&gt;" class="s24" d="m133.15 83.57c-16.59-3.62-33.73-5.45-50.93-5.45-17.2 0-34.34 1.83-50.93 5.45l-1.05 0.22-0.16-1.05c-0.69-4.7-0.74-8.88-0.78-12.93-0.03-3.38-0.07-6.87-0.49-10.61l-0.09-0.82 0.78-0.25c18.16-5.76 36-8.56 54.55-8.56 15.6 0 32.2 1.97 50.73 6l0.79 0.18v0.8c0 10.38 0 16.65-1.21 26.16l-0.14 1.09z"/>
+								<path id="&lt;Path&gt;" class="s25" d="m133.37 82.59c-33.49-7.3-68.82-7.3-102.3 0-1.27-8.54-0.34-15.22-1.27-23.5 33.78-10.72 65.76-11.04 104.77-2.54 0 10.4 0 16.58-1.2 26.04z"/>
+								<g id="&lt;Group&gt;">
+									<g id="&lt;Group&gt;" style="mix-blend-mode: multiply">
+										<path id="&lt;Mesh&gt;" class="s26" d="m38.26 61.09q0.02 1 0.24 2.98c-0.06-1.31-0.04-2.3-0.03-2.96q0.03-0.99 0.03-0.99 0 0-0.27-0.03 0 0 0.03 1zm-0.03-2.99c-0.03 1 0 1.99 0 1.99q0.27 0.03 0.27 0.03c0 0 0.06-0.99 0.11-1.97 0.08-0.99 0.16-1.98 0.16-1.98q0 0-0.48-0.07c0 0-0.03 1-0.06 2zm0.19-3.99c-0.07 1-0.13 1.99-0.13 1.99q0.48 0.07 0.48 0.07c0 0 0.11-0.98 0.21-1.97 0.13-0.98 0.26-1.96 0.26-1.96q0.01 0-0.64-0.12c0 0-0.09 1-0.18 1.99zm0.44-3.97c-0.15 0.99-0.26 1.98-0.26 1.98q0.65 0.12 0.64 0.12c0 0 0.16-0.98 0.32-1.96 0.18-0.97 0.36-1.95 0.36-1.95q0 0-0.76-0.17c0 0-0.15 0.99-0.3 1.98zm0.66-3.96c-0.18 0.99-0.36 1.98-0.36 1.98q0.76 0.17 0.76 0.17c0 0 0.21-0.97 0.41-1.94 0.24-0.97 0.47-1.94 0.47-1.94q0 0.01-0.84-0.23c0 0-0.22 0.98-0.44 1.96zm0.93-3.91c-0.24 0.98-0.49 1.95-0.49 1.95q0.84 0.24 0.84 0.23c0 0 0.26-0.95 0.52-1.91 0.25-0.97 0.57-1.91 0.57-1.91q0 0-0.9-0.3c0 0-0.3 0.97-0.54 1.94zm1.15-3.86c-0.35 0.95-0.61 1.92-0.61 1.92q0.9 0.3 0.9 0.3c0 0 0.27-0.96 0.62-1.9 0.33-0.94 0.68-1.87 0.68-1.87q0 0-0.91-0.35c0 0-0.35 0.94-0.68 1.9zm1.41-3.79c-0.37 0.94-0.73 1.89-0.73 1.89q0.91 0.35 0.91 0.35c0 0 0.36-0.93 0.73-1.86 0.4-0.91 0.79-1.83 0.79-1.83q0 0-0.91-0.41c0 0-0.39 0.93-0.79 1.86zm1.68-3.69c-0.46 0.91-0.89 1.83-0.89 1.83q0.91 0.41 0.91 0.41c0 0 0.42-0.91 0.87-1.8 0.43-0.91 0.92-1.78 0.92-1.78q0 0-0.86-0.46c0 0-0.51 0.89-0.95 1.8zm1.96-3.56c-0.54 0.86-1.01 1.76-1.01 1.76q0.86 0.46 0.86 0.46c0 0 0.46-0.88 0.98-1.74 0.52-0.86 1.05-1.71 1.05-1.71q0 0-0.81-0.5c0 0-0.55 0.85-1.07 1.73zm2.26-3.4c-0.59 0.83-1.19 1.67-1.19 1.67q0.81 0.5 0.81 0.5c0 0 0.56-0.83 1.13-1.65 0.56-0.83 1.2-1.61 1.2-1.61q0 0-0.7-0.52c0 0-0.67 0.78-1.25 1.61zm2.56-3.18c-0.35 0.37-0.68 0.77-0.92 1.07-0.23 0.3-0.39 0.5-0.39 0.5q0.7 0.52 0.7 0.52c0 0 0.15-0.2 0.38-0.5 0.22-0.3 0.54-0.69 0.88-1.06 0.67-0.75 1.33-1.49 1.33-1.49q0.01 0-0.58-0.52c0 0-0.7 0.74-1.4 1.48zm2.89-2.89c-0.75 0.7-1.49 1.41-1.49 1.41q0.59 0.52 0.58 0.52c0 0 0.71-0.71 1.42-1.42 0.71-0.71 1.49-1.34 1.49-1.34q0 0-0.45-0.48c0 0-0.82 0.61-1.55 1.31zm4.34-3.32c-0.32 0.21-0.74 0.5-1.16 0.79-0.85 0.55-1.63 1.22-1.63 1.22q0.45 0.48 0.45 0.48c0 0 0.73-0.68 1.55-1.26 0.4-0.3 0.8-0.6 1.1-0.82 0.29-0.24 0.51-0.36 0.51-0.36q0 0-0.29-0.4c0 0-0.23 0.12-0.53 0.35zm2.29-1.34c-0.88 0.5-1.76 0.99-1.76 0.99q0.29 0.4 0.29 0.4c0 0 0.85-0.53 1.69-1.07 0.84-0.52 1.74-0.95 1.74-0.95q0 0-0.14-0.24c0 0-0.93 0.38-1.82 0.87zm2.74-1.27q-0.92 0.4-0.92 0.4 0.14 0.24 0.14 0.24 0 0 0.89-0.45c0.59-0.29 1.52-0.65 2.73-1.15-1.25 0.41-2.22 0.7-2.84 0.96zm-25.26 49.14c-0.01 0.66-0.03 1.65 0.03 2.96 0.11-2.62 0.28-3.92 0.28-3.92l-0.28-0.03q0 0-0.03 0.99zm0.14-2.96c-0.05 0.98-0.11 1.97-0.11 1.97l0.28 0.03c0 0 0.1-0.98 0.21-1.96 0.13-0.97 0.26-1.95 0.26-1.95l-0.48-0.07c0 0-0.08 0.99-0.16 1.98zm0.37-3.95c-0.1 0.99-0.21 1.97-0.21 1.97l0.48 0.07c0 0 0.15-0.97 0.3-1.94 0.17-0.97 0.34-1.94 0.34-1.94l-0.65-0.12c0 0-0.13 0.98-0.26 1.96zm0.58-3.92c-0.16 0.98-0.32 1.96-0.32 1.96l0.65 0.12c0 0 0.18-0.97 0.37-1.93 0.21-0.97 0.42-1.93 0.42-1.93l-0.76-0.17c0 0-0.18 0.98-0.36 1.95zm0.77-3.89c-0.2 0.97-0.41 1.94-0.41 1.94l0.76 0.17c0 0 0.23-0.95 0.46-1.91 0.25-0.95 0.5-1.9 0.5-1.9l-0.84-0.24c0 0-0.23 0.97-0.47 1.94zm0.99-3.85c-0.26 0.96-0.52 1.91-0.52 1.91l0.84 0.24c0 0 0.28-0.95 0.55-1.89 0.27-0.95 0.59-1.88 0.59-1.88l-0.89-0.29c0 0-0.32 0.94-0.57 1.91zm1.19-3.81c-0.35 0.94-0.62 1.9-0.62 1.9l0.89 0.29c0 0 0.29-0.94 0.64-1.86 0.33-0.93 0.68-1.85 0.68-1.85l-0.91-0.35c0 0-0.35 0.93-0.68 1.87zm1.41-3.73c-0.37 0.93-0.73 1.86-0.73 1.86l0.91 0.35c0 0 0.36-0.91 0.73-1.83 0.4-0.9 0.79-1.8 0.79-1.8l-0.91-0.41c0 0-0.39 0.92-0.79 1.83zm1.66-3.63c-0.45 0.89-0.87 1.8-0.87 1.8l0.91 0.41c0 0 0.41-0.89 0.85-1.78 0.41-0.89 0.9-1.75 0.9-1.75l-0.87-0.46c0 0-0.49 0.87-0.92 1.78zm1.9-3.52c-0.52 0.86-0.98 1.74-0.98 1.74l0.87 0.46c0 0 0.44-0.87 0.95-1.72 0.5-0.84 1.01-1.69 1.01-1.69l-0.8-0.5c0 0-0.53 0.85-1.05 1.71zm2.18-3.36c-0.57 0.82-1.13 1.65-1.13 1.65l0.8 0.5c0 0 0.54-0.82 1.08-1.64 0.54-0.83 1.15-1.6 1.15-1.6l-0.7-0.52c0 0-0.64 0.78-1.2 1.61zm2.46-3.17c-0.34 0.37-0.66 0.76-0.88 1.06-0.23 0.3-0.38 0.5-0.38 0.5l0.7 0.52c0 0 0.56-0.81 1.21-1.55 0.63-0.75 1.27-1.5 1.27-1.5l-0.59-0.52c0 0-0.66 0.74-1.33 1.49zm2.75-2.91c-0.71 0.71-1.42 1.42-1.42 1.42l0.59 0.52c0 0 0.67-0.72 1.35-1.44 0.67-0.71 1.41-1.36 1.41-1.36l-0.44-0.48c0 0-0.78 0.63-1.49 1.34zm4.14-3.42c-0.3 0.22-0.7 0.52-1.1 0.82-0.82 0.58-1.55 1.26-1.55 1.26l0.44 0.48c0 0 0.7-0.7 1.48-1.3 0.76-0.62 1.54-1.23 1.54-1.23l-0.3-0.39c0 0-0.22 0.12-0.51 0.36zm2.2-1.43c-0.84 0.54-1.69 1.07-1.69 1.07l0.3 0.39c0 0 0.8-0.57 1.61-1.13 0.8-0.56 1.67-1.04 1.67-1.04l-0.15-0.24c0 0-0.9 0.43-1.74 0.95zm2.63-1.4q-0.89 0.45-0.89 0.45l0.15 0.24q0 0 0.84-0.51c0.57-0.32 1.46-0.74 2.63-1.33-1.21 0.5-2.14 0.86-2.73 1.15zm-25.34 51.91c0.32-2.61 0.55-3.89 0.55-3.89l-0.27-0.03c0 0-0.17 1.3-0.28 3.92zm0.49-5.88c-0.11 0.98-0.21 1.96-0.21 1.96l0.27 0.03c0 0 0.16-0.97 0.33-1.94 0.17-0.96 0.35-1.93 0.35-1.93l-0.48-0.07c0 0-0.13 0.98-0.26 1.95zm0.56-3.89c-0.15 0.97-0.3 1.94-0.3 1.94l0.48 0.07c0 0 0.19-0.96 0.38-1.92 0.21-0.96 0.42-1.91 0.42-1.91l-0.64-0.12c0 0-0.17 0.97-0.34 1.94zm0.71-3.87c-0.19 0.96-0.37 1.93-0.37 1.93l0.64 0.12c0 0 0.22-0.96 0.44-1.91 0.23-0.95 0.47-1.89 0.47-1.89l-0.76-0.18c0 0-0.21 0.96-0.42 1.93zm0.88-3.84c-0.23 0.96-0.46 1.91-0.46 1.91l0.76 0.18 1.05-3.76-0.85-0.23c0 0-0.25 0.95-0.5 1.9zm1.05-3.79c-0.27 0.94-0.55 1.89-0.55 1.89l0.85 0.23c0 0 0.29-0.93 0.57-1.86 0.28-0.93 0.62-1.85 0.62-1.85l-0.9-0.29c0 0-0.32 0.93-0.59 1.88zm1.23-3.74c-0.35 0.92-0.64 1.86-0.64 1.86l0.9 0.29c0 0 0.32-0.91 0.65-1.83 0.33-0.91 0.68-1.82 0.68-1.82l-0.91-0.35c0 0-0.35 0.92-0.68 1.85zm1.41-3.68c-0.37 0.92-0.73 1.83-0.73 1.83l0.91 0.35c0 0 0.37-0.9 0.73-1.79 0.4-0.89 0.79-1.77 0.79-1.77l-0.91-0.42c0 0-0.39 0.9-0.79 1.8zm1.64-3.58c-0.44 0.89-0.85 1.78-0.85 1.78l0.91 0.42c0 0 0.4-0.89 0.83-1.76 0.4-0.88 0.87-1.73 0.87-1.73l-0.86-0.46c0 0-0.49 0.86-0.9 1.75zm1.85-3.47c-0.51 0.85-0.95 1.72-0.95 1.72l0.86 0.46c0 0 0.43-0.86 0.92-1.69 0.49-0.84 0.98-1.67 0.98-1.67l-0.8-0.51c0 0-0.51 0.85-1.01 1.69zm2.09-3.33c-0.54 0.82-1.08 1.64-1.08 1.64l0.8 0.51c0 0 0.52-0.82 1.04-1.63 0.51-0.83 1.09-1.59 1.1-1.59l-0.71-0.53c0 0-0.61 0.77-1.15 1.6zm2.36-3.15c-0.65 0.74-1.21 1.55-1.21 1.55l0.71 0.53c-0.01 0 0.53-0.81 1.15-1.55 0.6-0.76 1.2-1.51 1.2-1.51l-0.58-0.52c0 0-0.64 0.75-1.27 1.5zm2.62-2.94c-0.68 0.72-1.35 1.44-1.35 1.44l0.58 0.52c0 0 0.64-0.73 1.28-1.45 0.65-0.72 1.35-1.39 1.35-1.39l-0.45-0.48c0 0-0.74 0.65-1.41 1.36zm2.89-2.66c-0.78 0.6-1.48 1.3-1.48 1.3l0.45 0.48c0 0 0.65-0.72 1.4-1.34 0.73-0.64 1.46-1.28 1.46-1.28l-0.29-0.39c0 0-0.78 0.61-1.54 1.23zm3.15-2.36c-0.81 0.56-1.61 1.13-1.61 1.13l0.29 0.39c0 0 0.77-0.6 1.53-1.2 0.38-0.32 0.79-0.57 1.09-0.78 0.31-0.2 0.51-0.34 0.51-0.34l-0.14-0.24c0 0-0.87 0.48-1.67 1.04zm2.51-1.55q-0.84 0.51-0.84 0.51l0.14 0.24q0 0 0.8-0.56 0.85-0.51 2.53-1.52c-1.17 0.59-2.06 1.01-2.63 1.33zm-25.44 51.73c0.53-2.59 0.82-3.87 0.82-3.87q-0.27-0.02-0.27-0.02c0 0-0.23 1.28-0.55 3.89zm0.88-5.83c-0.17 0.97-0.33 1.94-0.33 1.94q0 0 0.27 0.02c0 0 0.22-0.96 0.44-1.91 0.23-0.96 0.46-1.91 0.46-1.91q-0.49-0.07-0.49-0.07c0 0-0.18 0.97-0.35 1.93zm0.73-3.85c-0.19 0.96-0.38 1.92-0.38 1.92q0 0 0.49 0.07c0 0 0.23-0.95 0.46-1.9 0.24-0.94 0.49-1.89 0.49-1.89q-0.64-0.11-0.64-0.11c0 0-0.21 0.95-0.42 1.91zm0.86-3.82c-0.22 0.95-0.44 1.91-0.44 1.91q0 0 0.64 0.11l1.03-3.74q-0.76-0.17-0.76-0.17c0 0-0.24 0.94-0.47 1.89zm0.47-1.89q0 0 0.76 0.17l1.13-3.7q-0.84-0.23-0.84-0.23zm1.62-5.62c-0.28 0.93-0.57 1.86-0.57 1.86q0 0 0.84 0.23c0 0 0.3-0.91 0.6-1.83 0.3-0.91 0.65-1.81 0.65-1.81q-0.9-0.29-0.9-0.29c0 0-0.34 0.91-0.62 1.84zm1.27-3.68c-0.33 0.92-0.65 1.84-0.65 1.84q0 0 0.9 0.29c0 0 0.33-0.9 0.66-1.8 0.33-0.9 0.68-1.79 0.68-1.79q-0.91-0.35-0.91-0.35c0 0-0.35 0.9-0.68 1.81zm1.41-3.61c-0.36 0.9-0.73 1.8-0.73 1.8q0 0 0.91 0.35c0 0 0.37-0.89 0.73-1.77 0.4-0.87 0.79-1.74 0.79-1.74q-0.91-0.41-0.91-0.41c0 0-0.39 0.88-0.79 1.77zm1.62-3.53c-0.43 0.88-0.83 1.76-0.83 1.76q0 0 0.91 0.41c0 0 0.39-0.87 0.8-1.73 0.39-0.87 0.85-1.7 0.85-1.7q-0.86-0.46-0.86-0.46c0 0-0.47 0.84-0.87 1.72zm1.79-3.42c-0.49 0.83-0.92 1.7-0.92 1.7q0 0 0.86 0.46c0 0 0.42-0.86 0.9-1.68 0.48-0.81 0.94-1.65 0.94-1.65q-0.8-0.5-0.8-0.5c0 0-0.49 0.83-0.98 1.67zm2.02-3.3c-0.52 0.82-1.04 1.63-1.04 1.63q0 0 0.8 0.5c0 0 0.5-0.8 0.99-1.61 0.48-0.82 1.05-1.58 1.05-1.58q-0.7-0.53-0.7-0.53c-0.01 0-0.59 0.77-1.1 1.59zm2.25-3.14c-0.62 0.74-1.16 1.55-1.15 1.55q0 0 0.7 0.53c0 0 0.51-0.81 1.1-1.55 0.56-0.76 1.13-1.52 1.13-1.52q-0.58-0.52-0.58-0.52c0 0-0.6 0.76-1.2 1.51zm2.48-2.96c-0.64 0.73-1.28 1.45-1.28 1.45q0 0 0.58 0.52c0 0 0.61-0.73 1.22-1.46 0.29-0.38 0.64-0.71 0.87-0.97 0.24-0.27 0.4-0.44 0.4-0.44q-0.44-0.49-0.44-0.49c0 0-0.7 0.67-1.35 1.39zm2.75-2.73c-0.75 0.63-1.4 1.34-1.4 1.34q0 0 0.44 0.49c0 0 0.62-0.74 1.33-1.38 0.68-0.67 1.38-1.33 1.38-1.33q-0.29-0.39-0.29-0.39c0 0-0.73 0.63-1.46 1.27zm4.09-3.25c-0.31 0.21-0.72 0.46-1.1 0.77-0.76 0.6-1.53 1.21-1.53 1.21q0 0 0.29 0.39c0 0 0.73-0.64 1.46-1.28 0.35-0.33 0.75-0.6 1.04-0.82 0.29-0.23 0.48-0.38 0.48-0.38q-0.14-0.24-0.14-0.24c0 0-0.2 0.14-0.5 0.35zm1.3-0.91q-0.8 0.56-0.8 0.56 0 0 0.14 0.24 0 0 0.77-0.61 0.81-0.57 2.42-1.71-1.68 1.02-2.53 1.52z"/>
+									</g>
+									<g id="&lt;Group&gt;" style="mix-blend-mode: multiply">
+										<path id="&lt;Mesh&gt;" class="s27" d="m125.94 64.07c-0.32-2.61-0.55-3.89-0.55-3.89q0 0-0.28 0.02c0 0 0.3 1.28 0.83 3.87zm-1.26-5.78c0.21 0.95 0.43 1.91 0.43 1.91q0.28-0.02 0.28-0.02c0 0-0.17-0.97-0.33-1.94-0.18-0.96-0.36-1.93-0.36-1.93q0 0-0.48 0.07c0 0 0.23 0.95 0.46 1.91zm-0.92-3.81c0.23 0.95 0.46 1.9 0.46 1.9q0.48-0.07 0.48-0.07c0 0-0.19-0.96-0.38-1.92-0.2-0.96-0.41-1.91-0.41-1.91q0 0-0.64 0.11c0 0 0.24 0.95 0.49 1.89zm-0.49-1.89q0.64-0.11 0.64-0.11c0 0-0.22-0.96-0.44-1.91-0.24-0.95-0.47-1.89-0.47-1.89q0 0-0.76 0.17zm-1.03-3.75q0.76-0.17 0.76-0.17l-1.05-3.76q0 0-0.84 0.24zm-1.74-5.53c0.3 0.91 0.61 1.83 0.61 1.83q0.84-0.23 0.84-0.23c0 0-0.29-0.93-0.58-1.86-0.28-0.94-0.62-1.85-0.62-1.85q0.01 0-0.89 0.29c0 0 0.35 0.9 0.64 1.82zm-1.3-3.62c0.33 0.9 0.66 1.8 0.66 1.8q0.9-0.29 0.89-0.29c0 0-0.32-0.92-0.64-1.83-0.33-0.92-0.69-1.82-0.69-1.82q0 0-0.91 0.35c0 0 0.36 0.89 0.69 1.79zm-1.42-3.56c0.37 0.89 0.73 1.77 0.73 1.77q0.91-0.35 0.91-0.35c0 0-0.36-0.9-0.73-1.8-0.39-0.88-0.79-1.77-0.79-1.77q0 0-0.91 0.41c0 0 0.4 0.87 0.79 1.74zm-1.59-3.46c0.42 0.85 0.8 1.72 0.8 1.72q0.91-0.41 0.91-0.41c0 0-0.4-0.88-0.82-1.75-0.4-0.88-0.87-1.73-0.87-1.73q0 0-0.86 0.46c0 0 0.45 0.83 0.84 1.71zm-1.74-3.38c0.47 0.82 0.9 1.67 0.9 1.67q0.86-0.46 0.86-0.46c0 0-0.44-0.87-0.93-1.7-0.49-0.83-0.97-1.67-0.97-1.67q0 0-0.81 0.51c0 0 0.46 0.83 0.95 1.65zm-1.93-3.27c0.49 0.81 0.98 1.62 0.98 1.62q0.81-0.51 0.81-0.51c0 0-0.52-0.81-1.04-1.63-0.51-0.82-1.1-1.59-1.1-1.59q0 0-0.7 0.53c0 0 0.56 0.76 1.05 1.58zm-2.15-3.12c0.59 0.73 1.1 1.54 1.1 1.54q0.7-0.53 0.7-0.53c0 0-0.53-0.8-1.15-1.54-0.6-0.76-1.2-1.52-1.2-1.52q0 0-0.59 0.52c0 0 0.57 0.77 1.14 1.53zm-3.23-3.96c0.24 0.27 0.58 0.59 0.88 0.97 0.6 0.73 1.21 1.46 1.21 1.46q0.59-0.52 0.59-0.52c0 0-0.64-0.72-1.28-1.44-0.65-0.72-1.35-1.39-1.35-1.39q0 0-0.45 0.48c0 0 0.16 0.17 0.4 0.44zm-1.72-1.82c0.7 0.64 1.32 1.38 1.32 1.38q0.45-0.48 0.45-0.48c0 0-0.66-0.72-1.4-1.34-0.73-0.64-1.47-1.28-1.47-1.28q0 0-0.29 0.39c0 0 0.7 0.66 1.39 1.33zm-3.88-3.43c0.28 0.22 0.68 0.49 1.04 0.83 0.72 0.63 1.45 1.27 1.45 1.27q0.29-0.39 0.29-0.39c0 0-0.76-0.6-1.53-1.2-0.37-0.32-0.79-0.57-1.09-0.78-0.3-0.21-0.5-0.35-0.5-0.35q0 0-0.14 0.24c0 0 0.19 0.15 0.48 0.38zm-1.25-0.99q0.77 0.61 0.77 0.61 0.14-0.24 0.14-0.24 0 0-0.81-0.55-0.84-0.51-2.53-1.52 1.62 1.13 2.43 1.7zm25.65 51.36c-0.12-2.62-0.28-3.93-0.28-3.93l-0.27 0.03c0 0 0.23 1.29 0.55 3.9zm-0.88-5.83c0.16 0.96 0.33 1.93 0.33 1.93l0.27-0.03c0 0-0.11-0.97-0.22-1.95-0.13-0.98-0.26-1.95-0.26-1.95l-0.48 0.07c0 0 0.18 0.96 0.36 1.93zm-0.74-3.85c0.19 0.96 0.38 1.92 0.38 1.92l0.48-0.07c0 0-0.14-0.97-0.29-1.95-0.17-0.97-0.34-1.94-0.34-1.94l-0.64 0.12c0 0 0.21 0.96 0.41 1.92zm-0.85-3.82c0.22 0.95 0.44 1.9 0.44 1.9l0.64-0.12c0 0-0.19-0.96-0.38-1.93-0.21-0.96-0.42-1.92-0.42-1.92l-0.75 0.17c0 0 0.23 0.95 0.47 1.9zm-0.47-1.9l0.75-0.17c0 0-0.23-0.96-0.46-1.91-0.25-0.95-0.5-1.91-0.5-1.91l-0.84 0.24zm-1.62-5.62c0.28 0.93 0.57 1.86 0.57 1.86l0.84-0.23c0 0-0.27-0.95-0.54-1.89-0.27-0.95-0.59-1.88-0.59-1.88l-0.9 0.29c0 0 0.33 0.92 0.62 1.85zm-1.27-3.68c0.32 0.92 0.65 1.83 0.65 1.83l0.9-0.29c0 0-0.3-0.94-0.64-1.86-0.33-0.93-0.68-1.85-0.68-1.85l-0.92 0.35c0 0 0.36 0.91 0.69 1.82zm-1.41-3.61c0.36 0.89 0.72 1.79 0.72 1.79l0.92-0.35c0 0-0.37-0.91-0.73-1.83-0.4-0.9-0.79-1.8-0.79-1.8l-0.91 0.41c0 0 0.39 0.89 0.79 1.78zm-1.61-3.53c0.42 0.87 0.82 1.75 0.82 1.75l0.91-0.41c0 0-0.41-0.89-0.85-1.78-0.41-0.89-0.9-1.75-0.9-1.75l-0.86 0.46c0 0 0.47 0.85 0.88 1.73zm-1.81-3.42c0.5 0.83 0.93 1.69 0.93 1.69l0.86-0.46c0 0-0.45-0.87-0.95-1.72-0.5-0.84-1.01-1.69-1.01-1.69l-0.8 0.51c0 0 0.49 0.83 0.97 1.67zm-2.01-3.3c0.52 0.81 1.04 1.63 1.04 1.63l0.8-0.51c0 0-0.54-0.82-1.09-1.64-0.53-0.83-1.14-1.6-1.14-1.6l-0.71 0.53c0 0 0.59 0.76 1.1 1.59zm-2.25-3.14c0.62 0.74 1.15 1.55 1.15 1.55l0.71-0.53c0 0-0.56-0.81-1.21-1.55-0.63-0.75-1.27-1.5-1.27-1.5l-0.58 0.51c0 0 0.6 0.76 1.2 1.52zm-2.48-2.96c0.64 0.72 1.28 1.44 1.28 1.44l0.58-0.51c0 0-0.67-0.72-1.35-1.44-0.68-0.71-1.41-1.36-1.41-1.36l-0.45 0.48c0 0 0.7 0.67 1.35 1.39zm-2.75-2.73c0.74 0.62 1.4 1.34 1.4 1.34l0.45-0.48c0 0-0.7-0.7-1.48-1.3-0.77-0.62-1.54-1.23-1.54-1.23l-0.29 0.39c0 0 0.74 0.64 1.46 1.28zm-4.08-3.26c0.3 0.21 0.71 0.46 1.09 0.78 0.76 0.6 1.53 1.2 1.53 1.2l0.29-0.39c0 0-0.8-0.57-1.61-1.13-0.8-0.56-1.67-1.04-1.67-1.04l-0.14 0.24c0 0 0.2 0.14 0.51 0.34zm-1.32-0.9q0.81 0.56 0.81 0.56l0.14-0.24q0 0-0.84-0.51c-0.57-0.32-1.47-0.74-2.63-1.33q1.68 1.01 2.52 1.52zm25.55 51.54q0.07-1.97 0.03-2.96-0.03-0.99-0.03-0.99l-0.28 0.03c0 0 0.17 1.3 0.28 3.92zm-0.5-5.88c0.11 0.98 0.22 1.96 0.22 1.96l0.28-0.03c0 0-0.06-0.99-0.11-1.97-0.08-0.99-0.16-1.98-0.16-1.98l-0.48 0.07c0 0 0.13 0.98 0.25 1.95zm-0.55-3.89c0.15 0.97 0.3 1.94 0.3 1.94l0.48-0.07c0 0-0.11-0.98-0.21-1.97-0.14-0.98-0.27-1.96-0.27-1.96l-0.64 0.12c0 0 0.17 0.97 0.34 1.94zm-0.72-3.87c0.19 0.96 0.38 1.93 0.38 1.93l0.64-0.12c0 0-0.15-0.98-0.31-1.96-0.18-0.97-0.37-1.95-0.37-1.95l-0.75 0.17c0 0 0.21 0.96 0.41 1.93zm-0.87-3.84c0.23 0.96 0.46 1.91 0.46 1.91l0.75-0.17c0 0-0.2-0.97-0.4-1.94-0.24-0.97-0.47-1.94-0.47-1.94l-0.85 0.24c0 0 0.26 0.95 0.51 1.9zm-1.05-3.79c0.27 0.94 0.54 1.89 0.54 1.89l0.85-0.24c0 0-0.26-0.96-0.52-1.91-0.26-0.97-0.57-1.91-0.57-1.91l-0.89 0.29c0 0 0.32 0.93 0.59 1.88zm-1.23-3.74c0.34 0.92 0.64 1.86 0.64 1.86l0.89-0.29c0 0-0.27-0.96-0.62-1.9-0.33-0.94-0.68-1.87-0.68-1.87l-0.91 0.35c0 0 0.35 0.92 0.68 1.85zm-1.41-3.68c0.36 0.92 0.73 1.83 0.73 1.83l0.91-0.35c0 0-0.37-0.93-0.73-1.86-0.4-0.91-0.79-1.83-0.79-1.83l-0.91 0.41c0 0 0.39 0.9 0.79 1.8zm-1.64-3.58c0.44 0.89 0.85 1.78 0.85 1.78l0.91-0.41c0 0-0.42-0.91-0.87-1.8-0.43-0.91-0.93-1.78-0.93-1.78l-0.86 0.46c0 0 0.49 0.86 0.9 1.75zm-1.85-3.47c0.5 0.85 0.95 1.72 0.95 1.72l0.86-0.46c0.01 0-0.45-0.88-0.97-1.74-0.53-0.86-1.05-1.71-1.05-1.71l-0.8 0.5c0 0 0.51 0.85 1.01 1.69zm-2.1-3.33c0.55 0.82 1.09 1.64 1.09 1.64l0.8-0.5c0 0-0.57-0.83-1.13-1.65-0.56-0.83-1.2-1.61-1.2-1.61l-0.7 0.52c0 0 0.61 0.77 1.14 1.6zm-2.35-3.15c0.65 0.74 1.21 1.55 1.21 1.55l0.7-0.52c0 0-0.16-0.2-0.38-0.5-0.23-0.3-0.54-0.69-0.88-1.06-0.67-0.75-1.34-1.49-1.34-1.49l-0.58 0.52c0 0 0.64 0.75 1.27 1.5zm-2.62-2.94c0.68 0.72 1.35 1.44 1.35 1.44l0.58-0.52c0 0-0.7-0.71-1.41-1.42-0.71-0.71-1.49-1.34-1.49-1.34l-0.44 0.48c0 0 0.73 0.65 1.41 1.36zm-2.89-2.66c0.78 0.6 1.48 1.3 1.48 1.3l0.44-0.48c0 0-0.74-0.68-1.55-1.26-0.4-0.3-0.8-0.6-1.1-0.82-0.3-0.24-0.51-0.36-0.51-0.36l-0.3 0.39c0 0 0.77 0.61 1.54 1.23zm-3.15-2.36c0.81 0.56 1.61 1.13 1.61 1.13l0.3-0.39c0 0-0.85-0.53-1.69-1.07-0.84-0.52-1.75-0.95-1.75-0.95l-0.14 0.24c0 0 0.87 0.48 1.67 1.04zm-2.51-1.55q0.84 0.51 0.84 0.51l0.14-0.24q0 0-0.88-0.45c-0.59-0.29-1.52-0.65-2.73-1.15 1.16 0.59 2.06 1.01 2.63 1.33zm25.47 48.77q0.04 0.99-0.03 2.96 0.22-1.98 0.24-2.98 0.03-1 0.03-1-0.27 0.03-0.27 0.03 0 0 0.03 0.99zm-0.14-2.96c0.05 0.98 0.11 1.97 0.11 1.97q0 0 0.27-0.03c0 0 0.03-0.99 0-1.99-0.03-1-0.05-2-0.05-2q-0.49 0.07-0.49 0.07c0 0 0.08 0.99 0.16 1.98zm-0.37-3.95c0.1 0.99 0.21 1.97 0.21 1.97q0 0 0.49-0.07c0 0-0.07-0.99-0.14-1.99-0.09-0.99-0.18-1.99-0.18-1.99q-0.64 0.12-0.65 0.12c0 0 0.13 0.98 0.27 1.96zm-0.58-3.92c0.16 0.98 0.31 1.96 0.31 1.96q0.01 0 0.65-0.12c0 0-0.11-0.99-0.25-1.98-0.16-0.99-0.32-1.98-0.32-1.98q-0.75 0.17-0.76 0.17c0 0 0.19 0.98 0.37 1.95zm-0.77-3.89c0.2 0.97 0.4 1.94 0.4 1.94q0.01 0 0.76-0.17c0 0-0.17-0.99-0.35-1.98-0.22-0.98-0.44-1.96-0.44-1.96q-0.84 0.24-0.84 0.23c0 0 0.23 0.97 0.47 1.94zm-0.99-3.85c0.26 0.95 0.52 1.91 0.52 1.91q0 0.01 0.84-0.23c0 0-0.25-0.97-0.49-1.95-0.24-0.97-0.54-1.94-0.54-1.94q-0.9 0.3-0.9 0.3c0 0 0.31 0.94 0.57 1.91zm-1.19-3.81c0.35 0.94 0.62 1.9 0.62 1.9q0 0 0.9-0.3c0 0-0.26-0.97-0.61-1.92-0.33-0.96-0.68-1.9-0.68-1.9q-0.91 0.35-0.91 0.35c0 0 0.35 0.93 0.68 1.87zm-1.41-3.73c0.36 0.93 0.73 1.86 0.73 1.86q0 0 0.91-0.35c0 0-0.37-0.95-0.73-1.89-0.4-0.93-0.79-1.86-0.79-1.86q-0.91 0.41-0.91 0.41c0 0 0.39 0.92 0.79 1.83zm-1.66-3.63c0.45 0.89 0.87 1.8 0.87 1.8q0 0 0.91-0.41c0 0-0.43-0.92-0.89-1.83-0.44-0.91-0.95-1.8-0.95-1.8q-0.87 0.46-0.87 0.46c0 0 0.5 0.87 0.93 1.78zm-1.9-3.52c0.52 0.86 0.98 1.74 0.97 1.74q0 0 0.87-0.46c0 0-0.48-0.9-1.01-1.77-0.53-0.87-1.08-1.72-1.08-1.72q-0.8 0.5-0.8 0.5c0 0 0.52 0.85 1.05 1.71zm-2.18-3.36c0.56 0.82 1.13 1.65 1.13 1.65q0 0 0.8-0.5c0 0-0.59-0.84-1.18-1.67-0.58-0.83-1.25-1.61-1.25-1.61q-0.7 0.52-0.7 0.52c0 0 0.64 0.77 1.2 1.61zm-2.46-3.17c0.34 0.37 0.65 0.76 0.88 1.06 0.22 0.3 0.38 0.5 0.38 0.5q0 0 0.7-0.52c0 0-0.16-0.2-0.4-0.5-0.23-0.3-0.56-0.7-0.91-1.07-0.7-0.74-1.4-1.48-1.4-1.48q-0.59 0.52-0.59 0.52c0 0 0.67 0.74 1.34 1.49zm-2.75-2.91c0.71 0.71 1.41 1.42 1.41 1.42q0 0 0.59-0.52c0 0-0.75-0.71-1.49-1.41-0.74-0.7-1.56-1.31-1.56-1.31q-0.44 0.48-0.44 0.48c0 0 0.78 0.63 1.49 1.34zm-4.14-3.42c0.3 0.22 0.7 0.52 1.1 0.82 0.81 0.58 1.55 1.26 1.55 1.26q0 0 0.44-0.48c0 0-0.77-0.67-1.63-1.22-0.41-0.29-0.83-0.58-1.14-0.79-0.31-0.23-0.54-0.35-0.54-0.35q-0.29 0.4-0.29 0.4c0 0 0.21 0.12 0.51 0.36zm-2.2-1.43c0.84 0.54 1.69 1.07 1.69 1.07q0 0 0.29-0.4c0 0-0.88-0.49-1.77-0.99-0.87-0.49-1.81-0.87-1.81-0.87q-0.15 0.24-0.15 0.24c0 0 0.91 0.43 1.75 0.95zm-2.63-1.41q0.88 0.46 0.88 0.46 0 0 0.15-0.24 0 0-0.92-0.4c-0.62-0.26-1.59-0.55-2.84-0.96 1.21 0.5 2.14 0.85 2.73 1.14z"/>
+									</g>
+								</g>
+								<path id="&lt;Path&gt;" class="s28" d="m24.84 137.83h114.59c0 0 5.99-4.2 6-6.23 0.01-13.29 0.02-24.65 0.03-32.48 0-7.18-8.2-14.97-8.2-14.97 0 0-7.3-6.93-55.04-6.72-32.19-0.14-46.47 4.65-54.48 7.74-3.8 1.47-8.76 8.33-8.76 13.95 0.02 9.85 0.03 24.23 0.04 32.48 0.01 4.61 5.82 6.23 5.82 6.23z"/>
+								<path id="&lt;Path&gt;" class="s29" d="m30.67 137.83c0 0-3.94-10.38-3.94-27.27 0-11.73 3.9-26.12 3.9-26.12 3.66-1.24 27.61-5.54 51.57-5.55 23.96 0 47.93 3.9 51.61 5.15 0 0 3.9 13.85 3.9 26.52 0 17.82-3.93 27.27-3.93 27.27z"/>
+								<g id="&lt;Group&gt;">
+									<path id="&lt;Path&gt;" class="s30" d="m140.49 65.51c0 0 5.55 3.41 3.81 8.39-1.75 4.98-11.67 12.65-9.39 6.28 2.27-6.38 4.32-12.98 5.58-14.67z"/>
+									<path id="&lt;Path&gt;" class="s31" d="m159.35 77.6c-1.41-1.83-14.28-5.68-14.28-5.68-2.53-0.81-3.41 1.36-3.7 3.21l18.45 5.41c0.22-0.83 0.29-1.95-0.47-2.94z"/>
+									<path id="&lt;Path&gt;" class="s32" d="m141.37 75.13c-0.2 1.2-0.16 2.26-0.16 2.26l18.14 4.34c0 0 0.28-0.49 0.47-1.19z"/>
+								</g>
+								<g id="&lt;Group&gt;">
+									<path id="&lt;Path&gt;" class="s33" d="m23.88 65.51c0 0-5.54 3.41-3.8 8.39 1.74 4.98 11.66 12.65 9.39 6.28-2.27-6.38-4.33-12.98-5.59-14.67z"/>
+									<path id="&lt;Path&gt;" class="s34" d="m5.03 77.6c1.4-1.83 14.27-5.68 14.27-5.68 2.54-0.81 3.42 1.36 3.71 3.21l-18.46 5.41c-0.22-0.83-0.29-1.95 0.48-2.94z"/>
+									<path id="&lt;Path&gt;" class="s35" d="m23.01 75.13c0.19 1.2 0.15 2.26 0.15 2.26l-18.13 4.34c0 0-0.29-0.49-0.48-1.19z"/>
+								</g>
+								<path id="&lt;Path&gt;" class="s36" d="m51.06 79.14c21.18-2.75 42.79-2.68 63.95 0.21l4.26-25.25c-23.99-3.18-48.46-3.24-72.47-0.2z"/>
+								<path id="&lt;Path&gt;" class="s37" d="m105.45 4.51h-46.46l2.85-4.41h40.75z"/>
+								<g id="&lt;Group&gt;">
+									<g id="&lt;Group&gt;">
+										<path id="&lt;Path&gt;" class="s38" d="m134.46 17.41c-1.05 0-1.96-0.35-2.64-1-3.64-3.53-7.94-4.69-12.91-6.03q-1.86-0.49-3.83-1.07-4.53-1.36-4.33-4.11c0.18-2.27 3.08-3.89 4.52-4.09q1.38-0.18 2.73-0.18c9.05 0 16.67 5.89 19.53 8.42 2.4 2.12 1.96 4.19 1.66 4.98-0.66 1.75-2.7 3.08-4.73 3.08z"/>
+										<path id="&lt;Path&gt;" class="s39" d="m115.46 2.51c-1.52 0.2-6.62 3.47 0.02 5.46 6.65 1.98 12.47 2.73 17.32 7.42 2.08 2.02 7.9-1.35 3.8-4.99-4.11-3.63-12.22-9.09-21.14-7.89z"/>
+									</g>
+									<path id="&lt;Path&gt;" class="s40" d="m128.21 9.16c0 0.34-0.79 0.62-1.77 0.62-0.98 0-1.77-0.28-1.77-0.62 0-0.34 0.79-0.62 1.77-0.62 0.98 0 1.77 0.28 1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s41" d="m130.71 9.78c0 0.34-0.79 0.61-1.77 0.61-0.98 0-1.78-0.27-1.78-0.61 0-0.34 0.8-0.62 1.78-0.62 0.98 0 1.77 0.28 1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s42" d="m132.48 11.01c0 0.34-0.79 0.62-1.77 0.62-0.98 0-1.77-0.28-1.77-0.62 0-0.34 0.79-0.62 1.77-0.62 0.98 0 1.77 0.28 1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s43" d="m125.47 8.54c0 0.34-0.79 0.62-1.77 0.62-0.98 0-1.77-0.28-1.77-0.62 0-0.34 0.79-0.62 1.77-0.62 0.98 0 1.77 0.28 1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s44" d="m123.21 7.92c0 0.35-0.79 0.62-1.77 0.62-0.98 0-1.77-0.27-1.77-0.62 0-0.34 0.79-0.61 1.77-0.61 0.98 0 1.77 0.27 1.77 0.61z"/>
+								</g>
+								<g id="&lt;Group&gt;">
+									<g id="&lt;Group&gt;">
+										<path id="&lt;Path&gt;" class="s45" d="m31.08 17.41c1.05 0 1.96-0.35 2.63-1 3.64-3.53 7.94-4.69 12.91-6.03q1.87-0.49 3.83-1.07 4.53-1.36 4.33-4.11c-0.18-2.27-3.08-3.89-4.52-4.09q-1.38-0.18-2.72-0.18c-9.06 0-16.68 5.89-19.54 8.42-2.4 2.12-1.96 4.19-1.66 4.98 0.67 1.75 2.7 3.08 4.74 3.08z"/>
+										<path id="&lt;Path&gt;" class="s46" d="m50.07 2.51c1.52 0.2 6.63 3.47-0.02 5.46-6.65 1.98-12.47 2.73-17.32 7.42-2.08 2.02-7.9-1.35-3.8-4.99 4.11-3.63 12.23-9.09 21.14-7.89z"/>
+									</g>
+									<path id="&lt;Path&gt;" class="s47" d="m37.32 9.16c0 0.34 0.79 0.62 1.77 0.62 0.98 0 1.78-0.28 1.78-0.62 0-0.34-0.8-0.62-1.78-0.62-0.98 0-1.77 0.28-1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s48" d="m34.82 9.78c0 0.34 0.79 0.61 1.77 0.61 0.98 0 1.78-0.27 1.78-0.61 0-0.34-0.8-0.62-1.78-0.62-0.98 0-1.77 0.28-1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s49" d="m33.05 11.01c0 0.34 0.79 0.62 1.77 0.62 0.98 0 1.77-0.28 1.77-0.62 0-0.34-0.79-0.62-1.77-0.62-0.98 0-1.77 0.28-1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s50" d="m40.06 8.54c0 0.34 0.8 0.62 1.77 0.62 0.98 0 1.78-0.28 1.78-0.62 0-0.34-0.8-0.62-1.78-0.62-0.97 0-1.77 0.28-1.77 0.62z"/>
+									<path id="&lt;Path&gt;" class="s51" d="m42.32 7.92c0 0.35 0.79 0.62 1.77 0.62 0.98 0 1.77-0.27 1.77-0.62 0-0.34-0.79-0.61-1.77-0.61-0.98 0-1.77 0.27-1.77 0.61z"/>
+								</g>
+								<g id="&lt;Group&gt;">
+									<path id="&lt;Path&gt;" class="s52" d="m143.01 91.48l-3.41 5.3c0 0 2.97 16.61 0 34.82l5.83-5.63v-0.01c0.01-13.28 0.02-19.01 0.03-26.84 0-2.6-1.08-5.28-2.45-7.64z"/>
+									<path id="&lt;Path&gt;" class="s53" d="m145.43 125.97v-0.01c0.01-10.19 0.02-15.93 0.03-21.59-1.57 1.08-3.16 2.24-4.72 3.44 0.35 6.39 0.31 14.89-1.14 23.79z"/>
+								</g>
+								<g id="&lt;Group&gt;">
+									<path id="&lt;Path&gt;" class="s54" d="m21.43 91.48l3.41 5.3c0 0-2.97 16.61 0 34.82l-5.82-5.63v-0.01c-0.02-13.28-0.03-19.01-0.04-26.84 0-2.6 1.08-5.28 2.45-7.64z"/>
+									<path id="&lt;Path&gt;" class="s55" d="m19.02 125.97v-0.01c-0.02-10.19-0.02-15.93-0.03-21.59 1.56 1.08 3.15 2.24 4.71 3.44-0.34 6.39-0.31 14.89 1.14 23.79z"/>
+								</g>
+								<path id="&lt;Compound Path&gt;" fill-rule="evenodd" class="s56" d="m50.57 130.66c0 0.76-0.62 1.37-1.38 1.37-0.76 0-1.37-0.61-1.37-1.37v-42.15c0-0.76 0.61-1.38 1.37-1.38 0.76 0 1.38 0.62 1.38 1.38zm6.61 0c0 0.76-0.62 1.38-1.38 1.38-0.76 0-1.38-0.62-1.38-1.38v-42.15c0-0.76 0.62-1.38 1.38-1.38 0.76 0 1.38 0.62 1.38 1.38zm6.6 0c0 0.76-0.62 1.38-1.38 1.38-0.76 0-1.37-0.62-1.37-1.38v-42.15c0-0.76 0.61-1.37 1.37-1.37 0.76 0 1.38 0.61 1.38 1.37zm6.61 0c0 0.76-0.62 1.38-1.38 1.38-0.76 0-1.38-0.62-1.38-1.38v-42.15c0-0.76 0.62-1.37 1.38-1.37 0.76 0 1.38 0.61 1.38 1.37zm6.6 0c0 0.76-0.62 1.38-1.38 1.38-0.76 0-1.37-0.62-1.37-1.38v-42.14c0-0.76 0.61-1.38 1.37-1.38 0.76 0 1.38 0.62 1.38 1.38zm6.61 0c0 0.76-0.62 1.37-1.38 1.37-0.76 0-1.38-0.61-1.38-1.37v-42.15c0-0.76 0.62-1.38 1.38-1.38 0.76 0 1.38 0.62 1.38 1.38zm6.6 0c0 0.76-0.61 1.37-1.37 1.37-0.77 0-1.38-0.61-1.38-1.37v-42.15c0-0.76 0.61-1.38 1.38-1.38 0.76 0 1.37 0.62 1.37 1.38zm6.61 0c0 0.76-0.62 1.38-1.38 1.38-0.76 0-1.38-0.62-1.38-1.38v-42.15c0-0.76 0.62-1.38 1.38-1.38 0.76 0 1.38 0.62 1.38 1.38zm6.6 0c0 0.76-0.61 1.38-1.37 1.38-0.76 0-1.38-0.62-1.38-1.38v-42.15c0-0.76 0.62-1.37 1.38-1.37 0.76 0 1.37 0.61 1.37 1.37zm6.61 0c0 0.76-0.62 1.38-1.38 1.38-0.76 0-1.37-0.62-1.37-1.38v-42.15c0-0.76 0.61-1.37 1.37-1.37 0.76 0 1.38 0.61 1.38 1.37zm6.6 0c0 0.76-0.61 1.38-1.37 1.38-0.76 0-1.38-0.62-1.38-1.38v-42.15c0-0.75 0.62-1.37 1.38-1.37 0.76 0 1.38 0.62 1.38 1.37z"/>
+								<g id="&lt;Group&gt;" style="mix-blend-mode: multiply">
+									<g id="&lt;Group&gt;">
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp1)">
+											<path id="&lt;Mesh&gt;" class="s57" d="m65.7 16.41q0 1 0 1h4q0 0 0-1zm4 0q0 1 0 1h1.96q0 0 0-1zm-4 1q0 0 0 1h4q0-1 0-1zm4 0q0 0 0 1h1.96q0-1 0-1z"/>
+										</g>
+										<path id="&lt;Mesh&gt;" class="s58" d="m69.7 16.41q0 1 0 1 1.96 0 1.96 0 0 0 0-1 0 0-1.96 0zm1.96 0q0 1 0 1h21.12q0 0 0-1zm21.11 0q0 1 0 1 0 0 1.96 0 0 0 0-1-1.96 0-1.96 0zm-23.07 1q0 0 0 1 1.95 0 1.96 0 0-1 0-1-0.01 0-1.96 0zm1.96 0q0 0 0 1h21.11q0-1 0-1zm21.11 0q0 0 0 1 0 0 1.96 0 0-1 0-1-1.96 0-1.96 0z"/>
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp2)">
+											<path id="&lt;Mesh&gt;" class="s59" d="m92.78 16.41q0 1 0 1h1.95q0 0 0-1zm1.96 0q0 1 0 1h4q0 0 0-1zm-1.96 1q0 0 0 1h1.96q0-1 0-1zm1.96 0q0 0 0 1h4q0-1 0-1z"/>
+										</g>
+									</g>
+									<g id="&lt;Group&gt;">
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp3)">
+											<path id="&lt;Mesh&gt;" class="s60" d="m60.7 22.23q0 1 0 1h4q0 0 0-1zm4 0q0 1 0 1h1.96q0 0 0-1zm-4 1q0 0 0 1h4q0-1 0-1zm4 0q0 0 0 1h1.96q0-1 0-1z"/>
+										</g>
+										<path id="&lt;Mesh&gt;" class="s61" d="m64.7 22.23q0 1 0 1 1.96 0 1.96 0 0 0 0-1 0 0-1.96 0zm1.96 0q0 1 0 1h31.12q0 0 0-1zm31.11 0q0 1 0 1 0 0 1.96 0 0 0 0-1-1.96 0-1.96 0zm-33.07 1q0 0 0 1 1.95 0 1.96 0 0-1 0-1-0.01 0-1.96 0zm1.96 0q0 0 0 1h31.11q0-1 0-1zm31.11 0q0 0 0 1 0 0 1.96 0 0-1 0-1-1.96 0-1.96 0z"/>
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp4)">
+											<path id="&lt;Mesh&gt;" class="s62" d="m97.78 22.23q0 1 0 1h1.95q0 0 0-1zm1.96 0q0 1 0 1h4q0 0 0-1zm-1.96 1q0 0 0 1h1.96q0-1 0-1zm1.96 0q0 0 0 1h4q0-1 0-1z"/>
+										</g>
+									</g>
+									<g id="&lt;Group&gt;">
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp5)">
+											<path id="&lt;Mesh&gt;" class="s63" d="m55.7 28.05q0 1 0 1h4q0 0 0-1zm4 0q0 1 0 1h1.96q0 0 0-1zm-4 1q0 0 0 1h4q0-1 0-1zm4 0q0 0 0 1h1.96q0-1 0-1z"/>
+										</g>
+										<path id="&lt;Mesh&gt;" class="s64" d="m59.7 28.05q0 1 0 1 1.96 0 1.96 0 0 0 0-1 0 0-1.96 0zm1.96 0q0 1 0 1h41.12q0 0 0-1zm41.11 0q0 1 0 1 0 0 1.96 0 0 0 0-1-1.96 0-1.96 0zm-43.07 1q0 0 0 1 1.95 0 1.96 0 0-1 0-1-0.01 0-1.96 0zm1.96 0q0 0 0 1h41.11q0-1 0-1zm41.11 0q0 0 0 1 0 0 1.96 0 0-1 0-1-1.96 0-1.96 0z"/>
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp6)">
+											<path id="&lt;Mesh&gt;" class="s65" d="m102.78 28.05q0 1 0 1h1.95q0 0 0-1zm1.96 0q0 1 0 1h4q0 0 0-1zm-1.96 1q0 0 0 1h1.96q0-1 0-1zm1.96 0q0 0 0 1h4q0-1 0-1z"/>
+										</g>
+									</g>
+									<g id="&lt;Group&gt;">
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp7)">
+											<path id="&lt;Mesh&gt;" class="s66" d="m50.7 33.88q0 1 0 0.99h4q0 0.01 0-1zm4 0q0 1.01 0 1h1.96q0 0.01 0-1zm-4 1q0 0 0 1h4q0-1 0-1zm4 0q0 0 0 1h1.96q0-1 0-1z"/>
+										</g>
+										<path id="&lt;Mesh&gt;" class="s67" d="m54.7 33.88q0 1 0 0.99 1.96 0 1.96 0 0 0.01 0-1 0 0-1.96 0zm1.96 0q0 1.01 0 1h51.12q0 0.01 0-1zm51.11 0q0 1.01 0 1 0 0 1.96 0 0 0.01 0-1-1.96 0-1.96 0zm-53.07 1q0 0 0 1 1.95 0 1.96 0 0-1 0-1-0.01 0-1.96 0zm1.96 0q0 0 0 1h51.11q0-1 0-1zm51.11 0q0 0 0 1 0 0 1.96 0 0-1 0-1-1.96 0-1.96 0z"/>
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp8)">
+											<path id="&lt;Mesh&gt;" class="s68" d="m107.78 33.88q0 1 0 0.99h1.95q0 0.01 0-1zm1.96 0q0 1.01 0 1h4q0 0.01 0-1zm-1.96 1q0 0 0 1h1.96q0-1 0-1zm1.96 0q0 0 0 1h4q0-1 0-1z"/>
+										</g>
+									</g>
+									<g id="&lt;Group&gt;">
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp9)">
+											<path id="&lt;Mesh&gt;" class="s69" d="m45.7 39.7q0 1 0 1h4q0 0 0-1zm4 0q0 1 0 1h1.96q0 0 0-1zm-4 1q0 0 0 1h4q0-1 0-1zm4 0q0 0 0 1h1.96q0-1 0-1z"/>
+										</g>
+										<path id="&lt;Mesh&gt;" class="s70" d="m49.7 39.7q0 1 0 1 1.96 0 1.96 0 0 0 0-1 0 0-1.96 0zm1.96 0q0 1 0 1h61.12q0 0 0-1zm61.11 0q0 1 0 1 0 0 1.96 0 0 0 0-1-1.96 0-1.96 0zm-63.07 1q0 0 0 1 1.95 0 1.96 0 0-1 0-1-0.01 0-1.96 0zm1.96 0q0 0 0 1h61.11q0-1 0-1zm61.11 0q0 0 0 1 0 0 1.96 0 0-1 0-1-1.96 0-1.96 0z"/>
+										<g id="&lt;Clip Group&gt;" clip-path="url(#cp10)">
+											<path id="&lt;Mesh&gt;" class="s71" d="m112.78 39.7q0 1 0 1h1.95q0 0 0-1zm1.96 0q0 1 0 1h4q0 0 0-1zm-1.96 1q0 0 0 1h1.96q0-1 0-1zm1.96 0q0 0 0 1h4q0-1 0-1z"/>
+										</g>
+									</g>
+								</g>
+							</g>
+						</g>
+						<g id="&lt;Group&gt;" style="mix-blend-mode: screen">
+							<path id="&lt;Path&gt;" class="s72" d="m135.57 21.76c0 0 0.88 2 1.82 5.08 0.48 1.53 0.98 3.33 1.45 5.28 0.49 1.93 0.9 4.02 1.32 6.11 0.36 2.1 0.73 4.19 0.97 6.18 0.26 1.98 0.45 3.84 0.55 5.44 0.23 3.21 0.12 5.39 0.12 5.39 0 0-0.88-2-1.82-5.07-0.48-1.53-0.98-3.34-1.44-5.28-0.5-1.94-0.91-4.02-1.33-6.11-0.35-2.1-0.72-4.2-0.96-6.18-0.26-1.98-0.45-3.84-0.55-5.45-0.24-3.2-0.13-5.39-0.13-5.39z"/>
+						</g>
+						<g id="&lt;Group&gt;" style="mix-blend-mode: screen">
+							<path id="&lt;Path&gt;" class="s72" d="m28.7 21.76c0 0 0.1 2.19-0.13 5.39-0.1 1.61-0.29 3.47-0.55 5.45-0.24 1.98-0.61 4.08-0.96 6.18-0.42 2.09-0.83 4.17-1.32 6.11-0.47 1.94-0.97 3.75-1.45 5.28-0.94 3.07-1.83 5.07-1.83 5.07 0 0-0.1-2.18 0.13-5.39 0.11-1.6 0.29-3.46 0.55-5.44 0.24-1.99 0.61-4.08 0.97-6.18 0.42-2.09 0.83-4.18 1.32-6.11 0.47-1.95 0.97-3.75 1.45-5.28 0.94-3.08 1.82-5.08 1.82-5.08z"/>
+						</g>
+					</g>
+					<path id="&lt;Path&gt;" class="s73" d="m139.6 141.16h-114.76v-3.33h114.76z"/>
+				</g>
+				<g id="&lt;Group&gt;">
+					<path id="&lt;Path&gt;" class="s24" d="m125.95 60.96c-15.45-6.4-32.71-9.75-50.71-9.27q0-1.06 0.02-2.12c18.28-0.47 35.8 2.94 51.51 9.44q-0.41 0.97-0.82 1.95z"/>
+					<path id="&lt;Path&gt;" class="s24" d="m93.9 51.82c0 1.26-5.59 2.29-12.47 2.29-6.89 0-12.47-1.03-12.47-2.29 0-1.26 5.58-2.29 12.47-2.29 6.88 0 12.47 1.03 12.47 2.29z"/>
+				</g>
+			</g>
+			<path id="&lt;Path&gt;" class="s74" d="m145.46 122.34c0.66 0 1.2-0.52 1.2-1.16v-9.62c0-0.64-0.54-1.16-1.2-1.16z"/>
+			<path id="&lt;Path&gt;" class="s75" d="m18.98 122.34c-0.66 0-1.2-0.52-1.2-1.16v-9.62c0-0.64 0.54-1.16 1.2-1.16z"/>
+		</g>
+	</g>
+</svg>

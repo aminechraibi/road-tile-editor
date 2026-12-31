@@ -77,6 +77,18 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
       { id: 'W', x: 0, y: C * 1.5, dir: 'W' },
     ],
   },
+  // --- PARKING ---
+  {
+    id: 'parking_bay',
+    name: 'Parking Lot',
+    category: 'parking',
+    gridCols: 1,
+    gridRows: 1,
+    description: 'Open asphalt parking bay with South road entrance',
+    ports: [
+      { id: 'S', x: HALF, y: C, dir: 'S' },
+    ],
+  },
 ];
 
 export const TILE_CATEGORIES: { id: string; name: string }[] = [
@@ -84,4 +96,5 @@ export const TILE_CATEGORIES: { id: string; name: string }[] = [
   { id: 'curves', name: 'Curves & Turns' },
   { id: 'junctions', name: 'Intersections' },
   { id: 'roundabouts', name: 'Roundabout' },
+  { id: 'parking', name: 'Parking' },
 ];

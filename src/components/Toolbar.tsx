@@ -16,6 +16,9 @@ import {
   Settings,
   PanelLeft,
   PanelRight,
+  Car,
+  Play,
+  Pause,
 } from 'lucide-react';
 import { RoadNetworkMap } from '../types/road';
 import { MAX_IMPORT_BYTES, validateRoadMapJSON } from '../utils/validation';
@@ -46,6 +49,10 @@ interface ToolbarProps {
   onNotify: (kind: 'info' | 'success' | 'error', text: string) => void;
   mobilePanel?: 'catalog' | 'inspector' | null;
   onToggleMobilePanel?: (panel: 'catalog' | 'inspector') => void;
+  vehicleCount?: number;
+  isSimulationRunning?: boolean;
+  onToggleSimulation?: () => void;
+  onOpenVehiclesTab?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -72,6 +79,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onNotify,
   mobilePanel = null,
   onToggleMobilePanel,
+  vehicleCount = 0,
+  isSimulationRunning = false,
+  onToggleSimulation,
+  onOpenVehiclesTab,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -241,6 +252,40 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           <CheckCircle2 size={15} aria-hidden="true" />
           <span className="hidden xl:inline">Network Check</span>
         </button>
+
+        <div className="h-4 w-px bg-[var(--border-subtle)] mx-0.5" />
+
+        {onOpenVehiclesTab && (
+          <button
+            type="button"
+            onClick={onOpenVehiclesTab}
+            className="min-h-8 px-2 rounded-lg text-xs font-semibold flex items-center gap-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] transition cursor-pointer whitespace-nowrap"
+            title="Open Vehicles Catalog"
+            aria-label="Open vehicles catalog"
+          >
+            <Car size={14} className="text-[var(--accent-soft-text)]" aria-hidden="true" />
+            <span className="font-mono">{vehicleCount}</span>
+          </button>
+        )}
+
+        {onToggleSimulation && (
+          <button
+            type="button"
+            onClick={onToggleSimulation}
+            aria-pressed={isSimulationRunning}
+            disabled={vehicleCount === 0}
+            className={`min-h-8 px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer whitespace-nowrap disabled:opacity-40 ${
+              isSimulationRunning
+                ? 'bg-amber-500 border-amber-600 text-white hover:bg-amber-600'
+                : 'bg-[var(--accent-bg)] border-[var(--accent-bg)] text-white hover:bg-[var(--accent-bg-hover)]'
+            }`}
+            title={isSimulationRunning ? 'Pause Vehicle Simulation' : 'Start All Vehicles'}
+            aria-label={isSimulationRunning ? 'Pause vehicle simulation' : 'Start vehicle simulation'}
+          >
+            {isSimulationRunning ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+            <span className="hidden lg:inline">{isSimulationRunning ? 'Stop Sim' : 'Drive'}</span>
+          </button>
+        )}
       </div>
 
       {/* Right Actions & File Export */}

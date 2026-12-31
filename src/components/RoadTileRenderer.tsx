@@ -739,6 +739,52 @@ export const RoadTileRenderer: React.FC<RoadTileRendererProps> = ({
       );
     }
 
+    // --- PARKING ---
+    case 'parking_bay': {
+      const apronLeft = HALF - halfWidth;
+      const apronRight = HALF + halfWidth;
+      return (
+        <g clipPath="url(#tileClip_1x1)">
+          {/* Parking Lot Asphalt Base */}
+          <rect x="10" y="10" width={C - 20} height={C - 24} rx="8" fill="url(#asphaltPattern)" />
+          {/* South Entry Road Apron */}
+          <rect x={apronLeft} y={C - 26} width={roadWidth} height={26} fill="url(#asphaltPattern)" />
+
+          {/* Perimeter White Border */}
+          <path
+            d={`M ${apronLeft} ${C} L ${apronLeft} ${C - 14} L 18 ${C - 14} Q 10 ${C - 14} 10 ${C - 22} L 10 18 Q 10 10 18 10 L ${C - 18} 10 Q ${C - 10} 10 ${C - 10} 18 L ${C - 10} ${C - 22} Q ${C - 10} ${C - 14} ${C - 18} ${C - 14} L ${apronRight} ${C - 14} L ${apronRight} ${C}`}
+            fill="none"
+            stroke={ROAD_COLORS.whiteLine}
+            strokeWidth="3"
+          />
+
+          {/* Three Top Parking Stall Lines */}
+          <line x1="20" y1="16" x2={C - 20} y2="16" stroke={ROAD_COLORS.whiteLine} strokeWidth="2.5" opacity="0.85" />
+          <line x1="20" y1="16" x2="20" y2="72" stroke={ROAD_COLORS.whiteLine} strokeWidth="2.5" opacity="0.85" />
+          <line x1="60" y1="16" x2="60" y2="72" stroke={ROAD_COLORS.whiteLine} strokeWidth="2.5" opacity="0.85" />
+          <line x1="100" y1="16" x2="100" y2="72" stroke={ROAD_COLORS.whiteLine} strokeWidth="2.5" opacity="0.85" />
+          <line x1="140" y1="16" x2="140" y2="72" stroke={ROAD_COLORS.whiteLine} strokeWidth="2.5" opacity="0.85" />
+
+          {/* Subtle Parking Bay Marker */}
+          <text
+            x={HALF}
+            y="118"
+            textAnchor="middle"
+            fill={ROAD_COLORS.whiteLine}
+            opacity="0.32"
+            fontSize="28"
+            fontWeight="700"
+            fontFamily="sans-serif"
+          >
+            P
+          </text>
+
+          {/* Optional Entry Barricade */}
+          {startBlocked && renderPortBarricade('S', roadWidth)}
+        </g>
+      );
+    }
+
     default:
       return renderStraightRoad();
   }

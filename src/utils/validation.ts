@@ -1,13 +1,17 @@
 import { CanvasTransform, LaneMode, MiddleLineType, PlacedTile, RoadNetworkMap } from '../types/road';
+import { PlacedVehicle, VehicleTypeId } from '../types/vehicle';
 import { isThemePreference, ThemePreference } from './theme';
 import { TILE_DEFINITIONS } from './tileDefinitions';
+import { VEHICLE_DEFINITIONS } from './vehicleDefinitions';
 
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MB safety limit
 export const MAX_TILES_COUNT = 2000;
+export const MAX_VEHICLES_COUNT = 200;
 
 const VALID_MIDDLE_LINES = new Set<MiddleLineType>(['none', 'dashed', 'solid', 'double_yellow', 'divided']);
 const VALID_LANE_MODES = new Set<LaneMode>(['standard', 'one_way', 'two_way']);
 const VALID_TILE_IDS = new Set(TILE_DEFINITIONS.map((def) => def.id));
+const VALID_VEHICLE_IDS = new Set<string>(VEHICLE_DEFINITIONS.map((def) => def.id));
 
 export interface WorkspaceSnapshot {
   tiles: PlacedTile[];
@@ -27,6 +31,7 @@ export interface WorkspaceBackup {
   };
   workspace: {
     tiles: PlacedTile[];
+    vehicles?: PlacedVehicle[];
     transform: CanvasTransform;
     showGrid: boolean;
     isSnapEnabled: boolean;
@@ -153,6 +158,73 @@ export function validateTilesArray(input: unknown): ValidationResult<PlacedTile[
   return { ok: true, data: tiles, warnings };
 }
 
+export function validatePlacedVehicle(value: unknown, index: number): { vehicle: PlacedVehicle | null; warning?: string } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { vehicle: null, warning: `Vehicle at index ${index} is not an object.` };
+  }
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.id !== 'string' || raw.id.trim().length === 0 || raw.id.length > 128) {
+    return { vehicle: null, warning: `Vehicle at index ${index} has an invalid id.` };
+  }
+  if (typeof raw.typeId !== 'string' || !VALID_VEHICLE_IDS.has(raw.typeId)) {
+    return { vehicle: null, warning: `Vehicle "${raw.id}" uses an unknown typeId.` };
+  }
+  if (!isFiniteNumber(raw.x) || !isFiniteNumber(raw.y) || Math.abs(raw.x) > 1_000_000 || Math.abs(raw.y) > 1_000_000) {
+    return { vehicle: null, warning: `Vehicle "${raw.id}" has out-of-range coordinates.` };
+  }
+  const heading = isFiniteNumber(raw.heading) ? (((raw.heading % 360) + 360) % 360) : 0;
+  const speed = isFiniteNumber(raw.speed) ? Math.max(-200, Math.min(400, raw.speed)) : 0;
+  const targetSpeed = isFiniteNumber(raw.targetSpeed) ? Math.max(0, Math.min(400, raw.targetSpeed)) : 120;
+  const zIndex = isFiniteNumber(raw.zIndex) ? Math.max(0, Math.min(100000, Math.round(raw.zIndex))) : index + 1;
+
+  const vehicle: PlacedVehicle = {
+    id: raw.id,
+    typeId: raw.typeId as VehicleTypeId,
+    x: raw.x,
+    y: raw.y,
+    heading,
+    speed,
+    targetSpeed,
+    isRunning: typeof raw.isRunning === 'boolean' ? raw.isRunning : false,
+    driveMode: raw.driveMode === 'auto' ? 'auto' : 'manual',
+    laneSide: raw.laneSide === 'left' ? 'left' : 'right',
+    respectOneWay: typeof raw.respectOneWay === 'boolean' ? raw.respectOneWay : true,
+    zIndex,
+  };
+  if (typeof raw.label === 'string') {
+    vehicle.label = raw.label.slice(0, 60);
+  }
+  if (isFiniteNumber(raw.maxSpeedOverride) && raw.maxSpeedOverride > 0 && raw.maxSpeedOverride <= 400) {
+    vehicle.maxSpeedOverride = raw.maxSpeedOverride;
+  }
+  return { vehicle };
+}
+
+export function validateVehiclesArray(input: unknown): ValidationResult<PlacedVehicle[]> | ValidationError {
+  if (!Array.isArray(input)) {
+    return { ok: false, error: 'Expected a list of vehicles.' };
+  }
+  if (input.length > MAX_VEHICLES_COUNT) {
+    return { ok: false, error: `Too many vehicles (${input.length}). Maximum supported is ${MAX_VEHICLES_COUNT}.` };
+  }
+  const vehicles: PlacedVehicle[] = [];
+  const seenIds = new Set<string>();
+  const warnings: string[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const res = validatePlacedVehicle(input[i], i);
+    if (!res.vehicle) {
+      warnings.push(res.warning || `Skipped invalid vehicle at index ${i}.`);
+      continue;
+    }
+    if (seenIds.has(res.vehicle.id)) {
+      res.vehicle.id = `${res.vehicle.id}_${i}`;
+    }
+    seenIds.add(res.vehicle.id);
+    vehicles.push(res.vehicle);
+  }
+  return { ok: true, data: vehicles, warnings };
+}
+
 export function validateRoadMapJSON(rawText: string): ValidationResult<RoadNetworkMap> | ValidationError {
   if (rawText.length > MAX_IMPORT_BYTES) {
     return { ok: false, error: 'File is too large. Maximum supported size is 5 MB.' };
@@ -185,6 +257,7 @@ export function validateRoadMapJSON(rawText: string): ValidationResult<RoadNetwo
 
 export interface ParsedBackup {
   tiles: PlacedTile[];
+  vehicles?: PlacedVehicle[];
   transform?: CanvasTransform;
   showGrid?: boolean;
   isSnapEnabled?: boolean;
@@ -220,12 +293,15 @@ export function validateBackupJSON(rawText: string, defaultTransform: CanvasTran
 
     const prefs = obj.preferences && typeof obj.preferences === 'object' ? (obj.preferences as Record<string, unknown>) : undefined;
     const theme = prefs && isThemePreference(prefs.theme) ? prefs.theme : undefined;
+    const vehiclesResult = ws.vehicles !== undefined ? validateVehiclesArray(ws.vehicles) : null;
+    const vehicles = vehiclesResult && vehiclesResult.ok ? vehiclesResult.data : undefined;
 
     return {
       ok: true,
       data: {
         sourceFormat: 'backup',
         tiles: tilesResult.data,
+        vehicles,
         tileCount: tilesResult.data.length,
         transform: validateTransform(ws.transform, defaultTransform),
         showGrid: typeof ws.showGrid === 'boolean' ? ws.showGrid : undefined,
