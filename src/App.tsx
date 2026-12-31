@@ -48,7 +48,7 @@ import { Toast, ToastMessage } from './components/Toast';
 
 const WORKSPACE_STORAGE_KEY = 'road-tile-editor-workspace-v1';
 const DEFAULT_TRANSFORM: CanvasTransform = { x: 120, y: 80, zoom: 0.85 };
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.2.0';
 
 interface SavedWorkspace {
   tiles: PlacedTile[];

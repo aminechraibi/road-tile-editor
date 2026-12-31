@@ -50,7 +50,7 @@ interface SettingsModalProps {
 }
 
 const APP_NAME = typeof __APP_NAME__ !== 'undefined' ? __APP_NAME__ : '2D Road Editor';
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.2.0';
 const REPO_URL = 'https://github.com/aminechraibi/road-tile-editor';
 const RELEASES_URL = `${REPO_URL}/releases`;
 const KOFI_URL = 'https://ko-fi.com/P5P21ZQGK2';

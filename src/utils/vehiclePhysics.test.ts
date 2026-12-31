@@ -3,7 +3,15 @@ import { PlacedTile } from '../types/road';
 import { PlacedVehicle } from '../types/vehicle';
 import { PRESETS } from './presets';
 import { getVehicleDefinition } from './vehicleDefinitions';
-import { clearVehicleNavCache, findBestSpawnPose, isVehicleOvertaking, stepVehicle } from './vehiclePhysics';
+import {
+  clearVehicleNavCache,
+  findBestSpawnPose,
+  getVehicleUnstuckPhase,
+  isVehicleBypassing,
+  isVehicleOvertaking,
+  isVehicleStuck,
+  stepVehicle,
+} from './vehiclePhysics';
 
 const makeStraightRoad = (): PlacedTile[] => [
   { id: 's1', typeId: 'straight', gridX: 0, gridY: 0, rotation: 0, zIndex: 1 },
@@ -678,6 +686,126 @@ describe('vehicle movement & physics engine', () => {
     }
     expect(outerTanker.y).toBeGreaterThan(220);
     expect(innerSemi.x).toBeLessThan(1060);
+  });
+
+  it('proactively detects and bypasses a stopped or stuck vehicle before reaching it', () => {
+    clearVehicleNavCache();
+    const road: PlacedTile[] = Array.from({ length: 6 }, (_, i) => ({
+      id: `bp_${i}`,
+      typeId: 'straight',
+      gridX: 0,
+      gridY: i,
+      rotation: 0,
+      zIndex: i + 1,
+    }));
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+    const stoppedCar = makeVehicle({
+      id: 'stopped_car',
+      typeId: 'sedan',
+      x: 105,
+      y: 520,
+      heading: 0,
+      speed: 0,
+      isRunning: false,
+      driveMode: 'manual',
+    });
+    // Even a slower truck (no speed advantage over normal traffic) must bypass a stopped obstacle early
+    let approver = makeVehicle({
+      id: 'truck_bypass',
+      typeId: 'heavy_truck',
+      x: 105,
+      y: 740,
+      heading: 0,
+      speed: 75,
+      driveMode: 'auto',
+      isRunning: true,
+      targetSpeed: 80,
+    });
+
+    let sawBypass = false;
+    let enteredLeftLane = false;
+    let everCollided = false;
+
+    for (let f = 0; f < 140; f++) {
+      const res = stepVehicle(approver, 0.04, idle, road, [stoppedCar]);
+      approver = res.vehicle;
+      if (isVehicleBypassing(approver.id)) sawBypass = true;
+      if (approver.x < 68) enteredLeftLane = true;
+      if (res.feedback.blockedBy === 'vehicle_collision') everCollided = true;
+    }
+
+    expect(sawBypass).toBe(true);
+    expect(enteredLeftLane).toBe(true);
+    expect(everCollided).toBe(false); // Bypassed cleanly BEFORE ever colliding or stopping!
+    expect(approver.y).toBeLessThan(400); // Passed well ahead of the stopped car
+    expect(approver.x).toBeGreaterThan(92); // Merged back into the right lane
+  });
+
+  it('uses intelligent forward/backward maneuvers and turnarounds when completely trapped behind blocked lanes', () => {
+    clearVehicleNavCache();
+    const road: PlacedTile[] = Array.from({ length: 6 }, (_, i) => ({
+      id: `ut_${i}`,
+      typeId: 'straight',
+      gridX: 0,
+      gridY: i,
+      rotation: 0,
+      zIndex: i + 1,
+    }));
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Both lanes blocked ahead by stopped cars so bypass is impossible
+    const blockRight = makeVehicle({
+      id: 'blk_r',
+      typeId: 'sedan',
+      x: 105,
+      y: 440,
+      heading: 0,
+      speed: 0,
+      isRunning: false,
+      driveMode: 'manual',
+    });
+    const blockLeft = makeVehicle({
+      id: 'blk_l',
+      typeId: 'sedan',
+      x: 55,
+      y: 440,
+      heading: 180,
+      speed: 0,
+      isRunning: false,
+      driveMode: 'manual',
+    });
+    let trapped = makeVehicle({
+      id: 'trapped',
+      typeId: 'sedan',
+      x: 105,
+      y: 515,
+      heading: 0,
+      speed: 40,
+      driveMode: 'auto',
+      isRunning: true,
+      targetSpeed: 110,
+    });
+
+    const sawPhases = new Set<string>();
+    let sawReverse = false;
+    let sawStuck = false;
+    let turnedSouth = false;
+
+    for (let f = 0; f < 180; f++) {
+      const res = stepVehicle(trapped, 0.04, idle, road, [blockRight, blockLeft]);
+      trapped = res.vehicle;
+      if (isVehicleStuck(trapped.id)) sawStuck = true;
+      const phase = getVehicleUnstuckPhase(trapped.id);
+      if (phase) sawPhases.add(phase);
+      if (trapped.speed < -5) sawReverse = true;
+      if (Math.abs(trapped.heading - 180) < 35) turnedSouth = true;
+    }
+
+    expect(sawStuck).toBe(true);
+    expect(sawReverse).toBe(true); // Executed intelligent backup maneuver
+    expect(sawPhases.size).toBeGreaterThanOrEqual(2); // Escalated through multiple unstuck methods
+    expect(turnedSouth).toBe(true); // Turned around to escape the blocked road
+    expect(trapped.y).toBeGreaterThan(560); // Actually driving away cleanly!
   });
 });
 

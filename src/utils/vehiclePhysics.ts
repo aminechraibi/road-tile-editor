@@ -58,39 +58,94 @@ interface VehicleNavDecision {
   dir: PortDirection;
 }
 
+export type UnstuckPhase =
+  | 'reverse_left'
+  | 'forward_right'
+  | 'reverse_right'
+  | 'forward_left'
+  | 'escape_nudge'
+  | 'turn_around';
+
 interface OvertakeState {
   targetVehicleId: string;
   active: boolean;
+  isBypass?: boolean;
+}
+
+interface UnstuckState {
+  phase: UnstuckPhase;
+  framesInPhase: number;
+  blockedInPhase: number;
+  clearForwardFrames: number;
+  cycles: number;
+  anchorX: number;
+  anchorY: number;
 }
 
 /** Transient per-vehicle navigation decisions so vehicles commit smoothly at junctions/roundabouts. */
 const vehicleNavDecisions = new Map<string, VehicleNavDecision>();
-/** Transient per-vehicle overtaking state so faster cars smoothly pass on the left and merge back right. */
+/** Transient per-vehicle overtaking / obstacle-bypass state. */
 const vehicleOvertakeStates = new Map<string, OvertakeState>();
 /** Transient counter for consecutive stalled frames so pinched vehicles automatically unstick themselves. */
 const vehicleStuckFrames = new Map<string, number>();
+/** Transient intelligent multi-phase unstuck state (reverse/forward wiggle, arc steer, escape nudge, U-turn). */
+const vehicleUnstuckStates = new Map<string, UnstuckState>();
 
-/** Clears cached random junction/roundabout choices, overtaking state, and stuck counters. */
+/** Clears cached random junction/roundabout choices, overtaking state, stuck counters, and unstuck state. */
 export function clearVehicleNavCache(vehicleId?: string): void {
   if (vehicleId) {
     vehicleNavDecisions.delete(vehicleId);
     vehicleOvertakeStates.delete(vehicleId);
     vehicleStuckFrames.delete(vehicleId);
+    vehicleUnstuckStates.delete(vehicleId);
   } else {
     vehicleNavDecisions.clear();
     vehicleOvertakeStates.clear();
     vehicleStuckFrames.clear();
+    vehicleUnstuckStates.clear();
   }
 }
 
-/** Returns whether a vehicle is currently executing a left-lane overtake maneuver. */
+/** Returns whether a vehicle is currently executing a left-lane overtake or stopped-car bypass maneuver. */
 export function isVehicleOvertaking(vehicleId: string): boolean {
   return !!vehicleOvertakeStates.get(vehicleId)?.active;
 }
 
+/** Returns whether a vehicle is actively bypassing a stopped or stuck obstacle ahead. */
+export function isVehicleBypassing(vehicleId: string): boolean {
+  return !!vehicleOvertakeStates.get(vehicleId)?.isBypass;
+}
+
+/** Returns whether a vehicle is currently detected as stuck. */
+export function isVehicleStuck(vehicleId: string): boolean {
+  return (vehicleStuckFrames.get(vehicleId) ?? 0) >= 6 || vehicleUnstuckStates.has(vehicleId);
+}
+
+/** Returns the active intelligent unstuck maneuver phase for a vehicle, if any. */
+export function getVehicleUnstuckPhase(vehicleId: string): UnstuckPhase | null {
+  return vehicleUnstuckStates.get(vehicleId)?.phase ?? null;
+}
+
+function nextUnstuckPhase(current: UnstuckPhase): { phase: UnstuckPhase; nextCycle: boolean } {
+  switch (current) {
+    case 'reverse_left':
+      return { phase: 'forward_right', nextCycle: false };
+    case 'forward_right':
+      return { phase: 'reverse_right', nextCycle: false };
+    case 'reverse_right':
+      return { phase: 'forward_left', nextCycle: false };
+    case 'forward_left':
+      return { phase: 'escape_nudge', nextCycle: false };
+    case 'escape_nudge':
+      return { phase: 'turn_around', nextCycle: false };
+    case 'turn_around':
+      return { phase: 'reverse_left', nextCycle: true };
+  }
+}
+
 /**
  * Evaluates whether `vehicle` should initiate, continue, or abort a left-lane overtake
- * of a slower vehicle traveling in the same direction ahead of it.
+ * of a slower vehicle OR proactively bypass a stopped/stuck vehicle before reaching it.
  */
 function evaluateOvertaking(
   vehicle: PlacedVehicle,
@@ -102,10 +157,14 @@ function evaluateOvertaking(
   otherVehicles: PlacedVehicle[]
 ): boolean {
   const isStraight = tile.typeId === 'straight' || tile.typeId.startsWith('straight');
+  const isCurve = tile.typeId === 'curve_standard';
   const hasDividedMedian = tile.hasMiddleLine !== false && tile.middleLineType === 'divided';
 
-  // Only overtake on non-divided, standard-width straights when in the right lane.
-  // Disallow overtaking inside tight roundabout rings where long rigs sweep across both lanes.
+  // Disallow overtaking/bypassing on narrow roads, divided medians, or tight roundabout rings.
+  // Allow initiating on straights and curves (for stopped/stuck obstacles), and keep an active
+  // bypass alive across straight/curve seams so vehicles never swerve back into a stopped car!
+  const existing = vehicleOvertakeStates.get(vehicle.id);
+  const canStayHere = existing?.active && !isNarrow && !hasDividedMedian && (isStraight || isCurve);
   if (
     vehicle.driveMode !== 'auto' ||
     !vehicle.isRunning ||
@@ -113,7 +172,7 @@ function evaluateOvertaking(
     otherVehicles.length === 0 ||
     isNarrow ||
     hasDividedMedian ||
-    !isStraight
+    (!isStraight && !isCurve && !canStayHere)
   ) {
     vehicleOvertakeStates.delete(vehicle.id);
     return false;
@@ -124,10 +183,9 @@ function evaluateOvertaking(
   const laneDist = getLaneOffsetDistance(tile);
   const passShift = laneDist * 2; // Shift left by one full lane width
 
-  const existing = vehicleOvertakeStates.get(vehicle.id);
   if (existing?.active) {
     const target = otherVehicles.find((o) => o.id === existing.targetVehicleId);
-    // Abort immediately if an oncoming vehicle approaches in the left passing lane
+    // Abort immediately if an oncoming vehicle approaches dangerously close in the left passing lane
     const oncomingInLeft = otherVehicles.some((o) => {
       if (o.id === existing.targetVehicleId) return false;
       const oFwd = headingToForward(o.heading);
@@ -143,7 +201,7 @@ function evaluateOvertaking(
       return false;
     }
 
-    // Complete overtake and merge back into the right lane once safely clear ahead of target
+    // Complete overtake/bypass and merge back into the right lane once safely clear ahead of target
     if (!target) {
       vehicleOvertakeStates.delete(vehicle.id);
       return false;
@@ -167,46 +225,67 @@ function evaluateOvertaking(
     return true;
   }
 
-  // Look for the closest slower vehicle travelling in the same direction directly ahead in our lane
+  // Scan ahead early for either a stopped/stuck obstacle (even if angled!) or a slower same-direction vehicle
   let front: PlacedVehicle | null = null;
   let frontAlong = Infinity;
+  let frontIsStoppedOrStuck = false;
   for (const o of otherVehicles) {
     const oFwd = headingToForward(o.heading);
-    if (fwd.x * oFwd.x + fwd.y * oFwd.y < 0.7) continue; // Same direction only
+    const align = fwd.x * oFwd.x + fwd.y * oFwd.y;
+    const oIsStoppedOrStuck = Math.abs(o.speed) < 10 || isVehicleStuck(o.id);
+    // Allow detecting stopped/stuck obstacles even if turned sideways; moving cars must match direction
+    if (!oIsStoppedOrStuck && align < 0.7) continue;
+    if (oIsStoppedOrStuck && align < -0.35) continue;
+
     const dx = o.x - vehicle.x;
     const dy = o.y - vehicle.y;
     const along = dx * fwd.x + dy * fwd.y;
     const lat = dx * right.x + dy * right.y;
     const oDef = getVehicleDefinition(o.typeId);
-    const maxDetect = def.length + oDef.length + 105;
-    if (along >= def.length * 0.3 && along <= maxDetect && Math.abs(lat) < 26) {
+    const extraLook = oIsStoppedOrStuck ? 150 : 105;
+    const maxDetect = def.length + oDef.length + extraLook;
+    const latBand = oIsStoppedOrStuck ? 32 : 26;
+    if (along >= def.length * 0.25 && along <= maxDetect && Math.abs(lat) < latBand) {
       if (along < frontAlong) {
         front = o;
         frontAlong = along;
+        frontIsStoppedOrStuck = oIsStoppedOrStuck;
       }
     }
   }
   if (!front) return false;
 
-  // Only overtake if this vehicle's speed capability/target is strictly faster than the front one
-  const frontSpeed = Math.max(0, front.speed);
-  if (effectiveTargetSpeed <= frontSpeed + 8) return false;
+  // Normal moving overtake requires a straight road and speed advantage.
+  // Stopped/stuck bypass works proactively for any moving vehicle on straights or curves!
+  if (!frontIsStoppedOrStuck) {
+    if (!isStraight) return false;
+    const frontSpeed = Math.max(0, front.speed);
+    if (effectiveTargetSpeed <= frontSpeed + 8) return false;
+  } else if (effectiveTargetSpeed < 15) {
+    return false;
+  }
 
   const frontDef = getVehicleDefinition(front.typeId);
   const passClearAhead = frontAlong + frontDef.length + def.length + 50;
 
-  // Verify the passing lane itself has valid asphalt both alongside us and ahead
-  if (isStraight) {
-    const leftHere = { x: vehicle.x - right.x * passShift, y: vehicle.y - right.y * passShift };
-    const leftAhead = {
-      x: leftHere.x + fwd.x * Math.min(passClearAhead, 120),
-      y: leftHere.y + fwd.y * Math.min(passClearAhead, 120),
-    };
-    const sHere = sampleSurfaceAtPoint(leftHere.x, leftHere.y, tiles);
-    const sAhead = sampleSurfaceAtPoint(leftAhead.x, leftAhead.y, tiles);
-    if (!sHere.onSurface || sHere.isDividedMedian || !sAhead.onSurface || sAhead.isDividedMedian) {
-      return false;
-    }
+  // Verify the passing lane itself has valid non-median asphalt alongside us, at the obstacle, and ahead
+  const leftHere = { x: vehicle.x - right.x * passShift, y: vehicle.y - right.y * passShift };
+  const leftObstacle = { x: front.x - right.x * passShift, y: front.y - right.y * passShift };
+  const leftAhead = {
+    x: leftHere.x + fwd.x * Math.min(passClearAhead, 120),
+    y: leftHere.y + fwd.y * Math.min(passClearAhead, 120),
+  };
+  const sHere = sampleSurfaceAtPoint(leftHere.x, leftHere.y, tiles);
+  const sObs = sampleSurfaceAtPoint(leftObstacle.x, leftObstacle.y, tiles);
+  const sAhead = sampleSurfaceAtPoint(leftAhead.x, leftAhead.y, tiles);
+  if (
+    !sHere.onSurface ||
+    sHere.isDividedMedian ||
+    (frontIsStoppedOrStuck && (!sObs.onSurface || sObs.isDividedMedian)) ||
+    !sAhead.onSurface ||
+    sAhead.isDividedMedian
+  ) {
+    return false;
   }
 
   // Verify the left lane is empty and has enough space to pass (both oncoming and same-direction)
@@ -229,7 +308,11 @@ function evaluateOvertaking(
   });
   if (leftLaneBlocked) return false;
 
-  vehicleOvertakeStates.set(vehicle.id, { targetVehicleId: front.id, active: true });
+  vehicleOvertakeStates.set(vehicle.id, {
+    targetVehicleId: front.id,
+    active: true,
+    isBypass: frontIsStoppedOrStuck,
+  });
   return true;
 }
 
@@ -711,6 +794,55 @@ function computeAutoDriveGuidance(
 }
 
 /**
+ * Searches expanding concentric offsets and open-road headings around a trapped vehicle
+ * to find a valid, non-overlapping escape pose with maximum forward clearance.
+ */
+function computeBestEscapePose(
+  vehicle: PlacedVehicle,
+  def: VehicleDefinition,
+  preferredHeading: number,
+  tiles: PlacedTile[],
+  otherVehicles: PlacedVehicle[]
+): { x: number; y: number; heading: number } | null {
+  const headingOffsets = [0, 22, -22, 45, -45, 70, -70];
+  let best: { x: number; y: number; heading: number; score: number } | null = null;
+
+  for (const mag of [6, 12, 18, 24]) {
+    for (let ang = 0; ang < 8; ang++) {
+      const rad = (ang * Math.PI) / 4;
+      const cx = vehicle.x + Math.cos(rad) * mag;
+      const cy = vehicle.y + Math.sin(rad) * mag;
+      for (const hOff of headingOffsets) {
+        const ch = normalizeAngle(preferredHeading + hOff);
+        const check = validateVehiclePlacement(cx, cy, ch, def, tiles, otherVehicles, vehicle.id);
+        if (!check.valid) continue;
+        // Prefer poses with clear forward asphalt and no immediate obstacle straight ahead
+        const fwd = headingToForward(ch);
+        const lookDist = def.length * 0.5 + 22;
+        const lookCheck = validateVehiclePlacement(
+          cx + fwd.x * lookDist,
+          cy + fwd.y * lookDist,
+          ch,
+          { ...def, length: 18, width: Math.max(16, def.width - 4) },
+          tiles,
+          otherVehicles,
+          vehicle.id
+        );
+        const alignScore = Math.cos((hOff * Math.PI) / 180) * 12;
+        const clearScore = lookCheck.valid ? 40 : 0;
+        const score = clearScore + alignScore - mag * 0.5;
+        if (!best || score > best.score) {
+          best = { x: cx, y: cy, heading: ch, score };
+        }
+      }
+    }
+    if (best && best.score >= 40) return { x: best.x, y: best.y, heading: best.heading };
+  }
+
+  return best ? { x: best.x, y: best.y, heading: best.heading } : null;
+}
+
+/**
  * Advance a single vehicle by `dt` seconds with smooth acceleration/deceleration,
  * road boundary enforcement, one-way rule enforcement, stuck-recovery sliding,
  * and OBB collision prevention.
@@ -744,6 +876,11 @@ export function stepVehicle(
   const guidance = hasAuto
     ? computeAutoDriveGuidance(vehicle, tiles, activePorts, rng, otherVehicles, effectiveTargetSpeed)
     : null;
+  const activeUnstuck = hasAuto && !guidance?.shouldStop ? vehicleUnstuckStates.get(vehicle.id) : undefined;
+  if (guidance?.shouldStop) {
+    vehicleUnstuckStates.delete(vehicle.id);
+  }
+  let unstuckEscapeApplied = false;
 
   if (input.handbrake) {
     nextSpeed = moveTowards(nextSpeed, 0, def.brakeDeceleration * 1.4 * clampedDt);
@@ -767,6 +904,97 @@ export function stepVehicle(
       const speedFactor = Math.min(1, Math.abs(nextSpeed) / 70);
       const reverseSign = nextSpeed >= 0 ? 1 : -1;
       nextHeading = normalizeAngle(nextHeading + input.steer * def.turnRate * speedFactor * reverseSign * clampedDt);
+    }
+  } else if (hasAuto && activeUnstuck) {
+    // Execute the current intelligent unstuck maneuver (forward/backward 3-point wiggle, arc steer, escape nudge, U-turn)
+    const revSpeed = Math.min(40, def.maxReverseSpeed * 0.85);
+    const creepFwdSpeed = Math.min(effectiveMaxSpeed, Math.max(36, Math.min(54, effectiveTargetSpeed * 0.65)));
+    const preferredHeading = guidance?.desiredHeading ?? vehicle.heading;
+
+    if (activeUnstuck.phase === 'reverse_left' || activeUnstuck.phase === 'reverse_right') {
+      const steerDir = activeUnstuck.phase === 'reverse_left' ? -1 : 1;
+      nextSpeed = moveTowards(nextSpeed, -revSpeed, def.acceleration * 1.2 * clampedDt);
+      nextHeading = normalizeAngle(nextHeading + steerDir * Math.max(def.turnRate * 0.85, 95) * clampedDt);
+    } else if (activeUnstuck.phase === 'forward_right' || activeUnstuck.phase === 'forward_left') {
+      const steerSign = activeUnstuck.phase === 'forward_right' ? 1 : -1;
+      nextSpeed = moveTowards(Math.max(nextSpeed, 0), creepFwdSpeed, def.acceleration * 1.1 * clampedDt);
+      const candidateOffsets = [steerSign * 18, steerSign * 34, 0, -steerSign * 18, -steerSign * 34];
+      let chosenHeading = preferredHeading;
+      for (const off of candidateOffsets) {
+        const ch = normalizeAngle(preferredHeading + off);
+        const cf = headingToForward(ch);
+        const testCheck = validateVehiclePlacement(
+          vehicle.x + cf.x * 16,
+          vehicle.y + cf.y * 16,
+          ch,
+          def,
+          tiles,
+          otherVehicles,
+          vehicle.id
+        );
+        if (testCheck.valid) {
+          chosenHeading = ch;
+          break;
+        }
+      }
+      const diff = shortestAngleDiff(nextHeading, chosenHeading);
+      const maxTurn = Math.max(def.turnRate * 1.4, 150) * clampedDt;
+      nextHeading = normalizeAngle(nextHeading + Math.max(-maxTurn, Math.min(maxTurn, diff)));
+    } else if (activeUnstuck.phase === 'escape_nudge') {
+      const escape = computeBestEscapePose(vehicle, def, preferredHeading, tiles, otherVehicles);
+      if (escape) {
+        const updatedVehicle = {
+          ...vehicle,
+          x: escape.x,
+          y: escape.y,
+          heading: escape.heading,
+          speed: 24,
+        };
+        const finalEscSurface = sampleSurfaceAtPoint(escape.x, escape.y, tiles);
+        activeUnstuck.phase = 'turn_around';
+        activeUnstuck.framesInPhase = 0;
+        activeUnstuck.blockedInPhase = 0;
+        return {
+          vehicle: updatedVehicle,
+          feedback: {
+            onSurface: finalEscSurface.onSurface,
+            surfaceKind: finalEscSurface.kind,
+            wrongWay: isWrongWayOnSurface(finalEscSurface, escape.heading),
+            blockedBy: undefined,
+            collidingVehicleIds: [],
+            braking: false,
+          },
+        };
+      }
+      unstuckEscapeApplied = true;
+    } else if (activeUnstuck.phase === 'turn_around') {
+      const here = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
+      const canTurnHere = here.tile && (here.tile.laneMode !== 'one_way' || !vehicle.respectOneWay);
+      const revHeading = normalizeAngle(vehicle.heading + 180);
+      if (canTurnHere && validateVehiclePlacement(vehicle.x, vehicle.y, revHeading, def, tiles, otherVehicles, vehicle.id).valid) {
+        const updatedVehicle = {
+          ...vehicle,
+          heading: revHeading,
+          speed: Math.min(effectiveMaxSpeed, Math.max(40, effectiveTargetSpeed * 0.65)),
+        };
+        vehicleNavDecisions.delete(vehicle.id);
+        vehicleUnstuckStates.delete(vehicle.id);
+        vehicleStuckFrames.delete(vehicle.id);
+        const finalTurnSurface = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
+        return {
+          vehicle: updatedVehicle,
+          feedback: {
+            onSurface: finalTurnSurface.onSurface,
+            surfaceKind: finalTurnSurface.kind,
+            wrongWay: isWrongWayOnSurface(finalTurnSurface, revHeading),
+            blockedBy: undefined,
+            collidingVehicleIds: [],
+            braking: false,
+          },
+        };
+      } else {
+        unstuckEscapeApplied = true;
+      }
     }
   } else if (hasAuto) {
     if (guidance?.shouldReverse) {
@@ -1042,15 +1270,67 @@ export function stepVehicle(
     }
   }
 
-  // Update consecutive stalled frame counter for automatic corner / deadlock unstuck recovery
+  // Update consecutive stalled frame counter and drive intelligent multi-phase unstuck state machine
   const movedDist = Math.hypot(nextX - vehicle.x, nextY - vehicle.y);
-  if (hasAuto && !guidance?.shouldStop && effectiveTargetSpeed > 5 && movedDist < 0.35) {
-    if (blockedBy === 'off_road' || blockedBy === 'median' || blockedBy === undefined) {
-      vehicleStuckFrames.set(vehicle.id, (vehicleStuckFrames.get(vehicle.id) ?? 0) + 1);
-    } else if (blockedBy === 'vehicle_collision') {
-      const here = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
-      if (here.kind === 'roundabout' || here.kind === 'intersection' || here.kind === 'curve') {
-        vehicleStuckFrames.set(vehicle.id, (vehicleStuckFrames.get(vehicle.id) ?? 0) + 1);
+  const blockedByStoppedVehicle =
+    blockedBy === 'vehicle_collision' &&
+    activeBlockerIds.some((id) => {
+      const other = otherVehicles.find((o) => o.id === id);
+      return other && Math.abs(other.speed) < 8;
+    });
+
+  if (activeUnstuck && hasAuto) {
+    activeUnstuck.framesInPhase++;
+    const escapedDist = Math.hypot(nextX - activeUnstuck.anchorX, nextY - activeUnstuck.anchorY);
+    const isForwardPhase =
+      activeUnstuck.phase === 'forward_right' || activeUnstuck.phase === 'forward_left';
+    const isBlockedNow = blockedBy !== undefined || movedDist < 0.25 || unstuckEscapeApplied;
+
+    if (isForwardPhase && !isBlockedNow && nextSpeed > 10) {
+      activeUnstuck.clearForwardFrames++;
+      if (escapedDist > 28 && activeUnstuck.clearForwardFrames >= 4) {
+        // Successfully escaped past the trap and moving forward cleanly!
+        vehicleUnstuckStates.delete(vehicle.id);
+        vehicleStuckFrames.delete(vehicle.id);
+      }
+    } else {
+      activeUnstuck.clearForwardFrames = 0;
+    }
+
+    if (vehicleUnstuckStates.has(vehicle.id)) {
+      activeUnstuck.blockedInPhase = isBlockedNow ? activeUnstuck.blockedInPhase + 1 : 0;
+      const maxFrames = isForwardPhase ? 16 : 13;
+      if (
+        unstuckEscapeApplied ||
+        activeUnstuck.blockedInPhase >= 4 ||
+        activeUnstuck.framesInPhase >= maxFrames
+      ) {
+        const next = nextUnstuckPhase(activeUnstuck.phase);
+        activeUnstuck.phase = next.phase;
+        activeUnstuck.framesInPhase = 0;
+        activeUnstuck.blockedInPhase = 0;
+        activeUnstuck.clearForwardFrames = 0;
+        if (next.nextCycle) activeUnstuck.cycles++;
+      }
+    }
+  } else if (hasAuto && !guidance?.shouldStop && effectiveTargetSpeed > 5 && movedDist < 0.35) {
+    const isBoundaryStuck = blockedBy === 'off_road' || blockedBy === 'median' || blockedBy === undefined;
+    if (isBoundaryStuck || blockedByStoppedVehicle) {
+      const count = (vehicleStuckFrames.get(vehicle.id) ?? 0) + 1;
+      vehicleStuckFrames.set(vehicle.id, count);
+      const here = sampleSurfaceAtPoint(nextX, nextY, tiles);
+      const inComplexZone = here.kind === 'roundabout' || here.kind === 'intersection' || here.kind === 'curve';
+      const triggerAt = isBoundaryStuck ? 6 : inComplexZone ? 14 : 22;
+      if (count >= triggerAt) {
+        vehicleUnstuckStates.set(vehicle.id, {
+          phase: 'reverse_left',
+          framesInPhase: 0,
+          blockedInPhase: 0,
+          clearForwardFrames: 0,
+          cycles: 0,
+          anchorX: nextX,
+          anchorY: nextY,
+        });
       }
     }
   } else {

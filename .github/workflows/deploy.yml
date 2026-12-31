@@ -15,9 +15,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - name: Check whether GitHub Pages deployment is enabled
+        id: gate
+        shell: bash
+        env:
+          ENABLE_PAGES_VAR: ${{ vars.ENABLE_PAGES }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$ENABLE_PAGES_VAR" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages deployment enabled via ENABLE_PAGES variable."
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Manual trigger detected; attempting optional GitHub Pages deployment."
+          elif [ "$REPO_PRIVATE" = "true" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping GitHub Pages deployment because this repository is private. Set repository variable ENABLE_PAGES=true to enable."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping optional GitHub Pages deployment. Set repository variable ENABLE_PAGES=true to deploy automatically."
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pages_ready: ${{ steps.pages.outcome == 'success' && 'true' || 'false' }}
 
     steps:
       - name: Checkout
@@ -54,15 +85,24 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Configure Pages
+      - name: Configure Pages (optional)
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
 
+      - name: Notice if Pages is unavailable
+        if: steps.pages.outcome != 'success'
+        run: |
+          echo "::notice::GitHub Pages is not enabled or not supported on this repository plan; skipping Pages upload and deployment."
+
       - name: Build production site
+        if: steps.pages.outcome == 'success'
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: npm run build
 
       - name: Verify built output
+        if: steps.pages.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -72,12 +112,14 @@ jobs:
           test -f dist/theme-init.js
 
       - name: Upload Pages artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages_ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
