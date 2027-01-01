@@ -18,7 +18,7 @@ import {
   validateVehiclePlacement,
 } from './utils/roadNavigation';
 import { normalizeAngle } from './utils/vehicleCollision';
-import { findBestSpawnPose, stepVehicle } from './utils/vehiclePhysics';
+import { findBestSpawnPose, stepAllVehicles } from './utils/vehiclePhysics';
 import { safeReadJSON, safeRemoveItem, safeWriteJSON } from './utils/storage';
 import {
   applyTheme,
@@ -48,7 +48,7 @@ import { Toast, ToastMessage } from './components/Toast';
 
 const WORKSPACE_STORAGE_KEY = 'road-tile-editor-workspace-v1';
 const DEFAULT_TRANSFORM: CanvasTransform = { x: 120, y: 80, zoom: 0.85 };
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.2.0';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.3.0';
 
 interface SavedWorkspace {
   tiles: PlacedTile[];
@@ -262,29 +262,16 @@ export default function App() {
         );
 
         if (needsUpdate) {
-          const working = currentVehicles.map((v) => ({ ...v }));
-          const nextFeedback: Record<string, VehicleRuntimeFeedback> = {};
-          let changed = false;
-
-          for (let i = 0; i < working.length; i++) {
-            const v = working[i];
-            const isSelected = v.id === selId;
-            const inputForVehicle: VehicleControlInput = isSelected
-              ? mergedInput
-              : { throttle: 0, brake: 0, steer: 0, handbrake: false };
-            const others = working.filter((_, idx) => idx !== i);
-            const result = stepVehicle(v, dt, inputForVehicle, tilesRef.current, others, portsCacheRef.current);
-            if (
-              Math.abs(result.vehicle.x - v.x) > 0.001 ||
-              Math.abs(result.vehicle.y - v.y) > 0.001 ||
-              Math.abs(result.vehicle.heading - v.heading) > 0.01 ||
-              Math.abs(result.vehicle.speed - v.speed) > 0.01
-            ) {
-              changed = true;
-            }
-            working[i] = result.vehicle;
-            nextFeedback[v.id] = result.feedback;
-          }
+          const { vehicles: working, feedbackById: nextFeedback, changed } = stepAllVehicles(
+            currentVehicles,
+            dt,
+            (v) =>
+              v.id === selId
+                ? mergedInput
+                : { throttle: 0, brake: 0, steer: 0, handbrake: false },
+            tilesRef.current,
+            portsCacheRef.current
+          );
 
           if (changed) {
             vehiclesRef.current = working;

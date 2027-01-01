@@ -10,6 +10,7 @@ import {
   isVehicleBypassing,
   isVehicleOvertaking,
   isVehicleStuck,
+  stepAllVehicles,
   stepVehicle,
 } from './vehiclePhysics';
 
@@ -806,6 +807,617 @@ describe('vehicle movement & physics engine', () => {
     expect(sawPhases.size).toBeGreaterThanOrEqual(2); // Escalated through multiple unstuck methods
     expect(turnedSouth).toBe(true); // Turned around to escape the blocked road
     expect(trapped.y).toBeGreaterThan(560); // Actually driving away cleanly!
+  });
+
+  it('prevents multi-vehicle jackknife knots and deadlocks on dual_roundabout_avenue (6 converging vehicles)', () => {
+    clearVehicleNavCache();
+    const tiles = PRESETS.dual_roundabout_avenue;
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Recreate the exact SW roundabout convergence from image_bb67ede0.png:
+    // dr_w centered at (240, 400), dr_sw curve feeding North into dr_w South leg at (265, 640)
+    let vehicles: PlacedVehicle[] = [
+      makeVehicle({
+        id: 'tanker_ring',
+        typeId: 'tanker',
+        x: 240 - 30,
+        y: 400 + 148,
+        heading: 105,
+        speed: 45,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+      }),
+      makeVehicle({
+        id: 'sedan_ring',
+        typeId: 'sedan',
+        x: 240 - 110,
+        y: 400 + 115,
+        heading: 140,
+        speed: 65,
+        targetSpeed: 120,
+        driveMode: 'auto',
+        isRunning: true,
+      }),
+      makeVehicle({
+        id: 'pickup_ring',
+        typeId: 'pickup',
+        x: 240 - 150,
+        y: 400 + 42,
+        heading: 165,
+        speed: 60,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+      }),
+      makeVehicle({
+        id: 'heavy_ring',
+        typeId: 'heavy_truck',
+        x: 240 - 152,
+        y: 400 - 45,
+        heading: 195,
+        speed: 50,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+      }),
+      makeVehicle({
+        id: 'semi_enter',
+        typeId: 'semi_truck',
+        x: 270,
+        y: 668,
+        heading: 345,
+        speed: 55,
+        targetSpeed: 110,
+        driveMode: 'auto',
+        isRunning: true,
+      }),
+      makeVehicle({
+        id: 'sports_north',
+        typeId: 'sports_car',
+        x: 215,
+        y: 130,
+        heading: 180,
+        speed: 95,
+        targetSpeed: 145,
+        driveMode: 'auto',
+        isRunning: true,
+      }),
+    ];
+
+    const startPositions = new Map(vehicles.map((v) => [v.id, { x: v.x, y: v.y }]));
+    const maxDist = new Map<string, number>();
+    const stallStreak = new Map<string, number>();
+    let sawRoundaboutReverseWiggle = false;
+
+    for (let f = 0; f < 900; f++) {
+      const next: PlacedVehicle[] = [];
+      for (const v of vehicles) {
+        const others = vehicles.filter((o) => o.id !== v.id);
+        const rVal = ((f * 7 + v.id.charCodeAt(0) * 13) % 100) / 100;
+        const res = stepVehicle(v, 0.04, idle, tiles, others, undefined, () => rVal);
+        const nv = res.vehicle;
+
+        // No vehicle queued inside dr_w roundabout should ever switch into sideways reverse-wiggle unstuck mode
+        const dCenter = Math.hypot(nv.x - 240, nv.y - 400);
+        const phase = getVehicleUnstuckPhase(nv.id);
+        if (dCenter < 185 && (phase === 'reverse_left' || phase === 'reverse_right')) {
+          sawRoundaboutReverseWiggle = true;
+        }
+
+        const moved = Math.hypot(nv.x - v.x, nv.y - v.y);
+        const streak = moved < 0.2 && f > 20 ? (stallStreak.get(nv.id) ?? 0) + 1 : 0;
+        stallStreak.set(nv.id, streak);
+        expect(
+          streak,
+          `Vehicle ${nv.id} permanently deadlocked at (${nv.x.toFixed(1)}, ${nv.y.toFixed(1)}) h=${nv.heading.toFixed(1)} frame=${f}`
+        ).toBeLessThan(180);
+
+        const sp = startPositions.get(nv.id)!;
+        maxDist.set(nv.id, Math.max(maxDist.get(nv.id) ?? 0, Math.hypot(nv.x - sp.x, nv.y - sp.y)));
+        next.push(nv);
+      }
+      vehicles = next;
+    }
+
+    expect(sawRoundaboutReverseWiggle).toBe(false);
+    // Every single vehicle must make substantial forward progress around the network
+    for (const v of vehicles) {
+      expect(maxDist.get(v.id) ?? 0, `${v.id} barely moved`).toBeGreaterThan(220);
+    }
+  });
+
+  it('recovers wrong-way vehicles trapped inside a roundabout by reversing/turning to free CCW routes (image_6d2bf5d0)', () => {
+    clearVehicleNavCache();
+    const tiles = PRESETS.dual_roundabout_avenue;
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Exact wrong-way knot from image_6d2bf5d0.png on dr_w (centered at 240, 400):
+    // 4 vehicles inside the ring facing CW (wrongWay=true), plus red car in South exit mouth & white semi entering
+    let vehicles: PlacedVehicle[] = [
+      makeVehicle({
+        id: 'yellow_heavy',
+        typeId: 'heavy_truck',
+        x: 138,
+        y: 478,
+        heading: 325, // Facing NW = wrong way!
+        speed: 0,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'grey_pickup',
+        typeId: 'pickup',
+        x: 202,
+        y: 534,
+        heading: 348, // Facing NNW = wrong way!
+        speed: 0,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'cream_sedan',
+        typeId: 'sedan',
+        x: 245,
+        y: 552,
+        heading: 225, // Facing SW = wrong way!
+        speed: 0,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'blue_tanker',
+        typeId: 'tanker',
+        x: 288,
+        y: 525,
+        heading: 208, // Facing SSW = wrong way!
+        speed: 0,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'red_car',
+        typeId: 'sports_car',
+        x: 215,
+        y: 615,
+        heading: 0, // Facing North in outbound South exit lane
+        speed: 0,
+        targetSpeed: 125,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'white_semi',
+        typeId: 'semi_truck',
+        x: 268,
+        y: 668,
+        heading: 0, // Entering from dr_sw
+        speed: 0,
+        targetSpeed: 110,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+    ];
+
+    const startPositions = new Map(vehicles.map((v) => [v.id, { x: v.x, y: v.y }]));
+    const maxDist = new Map<string, number>();
+    let lastWrongWay: Record<string, boolean> = {};
+
+    for (let f = 0; f < 550; f++) {
+      const res = stepAllVehicles(
+        vehicles,
+        0.04,
+        () => idle,
+        tiles,
+        undefined,
+        () => ((f * 11) % 100) / 100
+      );
+      vehicles = res.vehicles;
+      for (const v of vehicles) {
+        lastWrongWay[v.id] = res.feedbackById[v.id]?.wrongWay ?? false;
+        const sp = startPositions.get(v.id)!;
+        maxDist.set(v.id, Math.max(maxDist.get(v.id) ?? 0, Math.hypot(v.x - sp.x, v.y - sp.y)));
+      }
+    }
+
+    // Yellow heavy_truck, grey pickup, cream sedan, and blue tanker must ALL clear wrongWay & move substantially!
+    for (const id of ['yellow_heavy', 'grey_pickup', 'cream_sedan', 'blue_tanker']) {
+      expect(lastWrongWay[id], `${id} stayed stuck facing wrong way`).toBe(false);
+      expect(maxDist.get(id) ?? 0, `${id} stayed frozen in roundabout`).toBeGreaterThan(200);
+    }
+    for (const v of vehicles) {
+      expect(maxDist.get(v.id) ?? 0, `${v.id} barely moved`).toBeGreaterThan(150);
+    }
+  });
+
+  it('frees overlapping and wrong-way roundabout jams car by car via stepAllVehicles (image_4a68107d)', () => {
+    clearVehicleNavCache();
+    const tiles = PRESETS.dual_roundabout_avenue;
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Exact overlapping pileup from image_4a68107d.png at 60fps (dt=0.016):
+    // yellow_heavy wrong-way nose-to-nose with blue_tanker; cream_sedan overlapping white_semi!
+    let vehicles: PlacedVehicle[] = [
+      makeVehicle({
+        id: 'yellow_heavy',
+        typeId: 'heavy_truck',
+        x: 142,
+        y: 492,
+        heading: 328,
+        speed: 0,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'blue_tanker',
+        typeId: 'tanker',
+        x: 108,
+        y: 430,
+        heading: 175,
+        speed: 0,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'red_car',
+        typeId: 'sports_car',
+        x: 122,
+        y: 342,
+        heading: 215,
+        speed: 0,
+        targetSpeed: 125,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'cream_sedan',
+        typeId: 'sedan',
+        x: 162,
+        y: 288,
+        heading: 240,
+        speed: 0,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'white_semi',
+        typeId: 'semi_truck',
+        x: 222,
+        y: 262,
+        heading: 270,
+        speed: 0,
+        targetSpeed: 110,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'grey_pickup',
+        typeId: 'pickup',
+        x: 210,
+        y: 128,
+        heading: 200,
+        speed: 0,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+    ];
+
+    const startPositions = new Map(vehicles.map((v) => [v.id, { x: v.x, y: v.y }]));
+    const maxDist = new Map<string, number>();
+    let finalFeedback: Record<string, { wrongWay: boolean; collidingVehicleIds: string[] }> = {};
+
+    for (let f = 0; f < 420; f++) {
+      const res = stepAllVehicles(vehicles, 0.016, () => idle, tiles, undefined, () => ((f * 13) % 100) / 100);
+      vehicles = res.vehicles;
+      finalFeedback = res.feedbackById;
+      for (const v of vehicles) {
+        const sp = startPositions.get(v.id)!;
+        maxDist.set(v.id, Math.max(maxDist.get(v.id) ?? 0, Math.hypot(v.x - sp.x, v.y - sp.y)));
+      }
+    }
+
+    // All wrong-way warnings and overlapping red-box collisions must be completely cleared!
+    for (const v of vehicles) {
+      expect(finalFeedback[v.id]?.wrongWay, `${v.id} still wrongWay`).toBe(false);
+      expect(finalFeedback[v.id]?.collidingVehicleIds.length ?? 0, `${v.id} still overlapping`).toBe(0);
+      expect(maxDist.get(v.id) ?? 0, `${v.id} stayed stuck in pileup`).toBeGreaterThan(100);
+    }
+  });
+
+  it('bypasses a stopped vehicle inside a roundabout via the empty left (inner) ring lane and merges back out', () => {
+    clearVehicleNavCache();
+    const tiles = PRESETS.dual_roundabout_avenue;
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Stopped heavy_truck blocking the west outer lane of dr_w (center 240, 400)
+    const blocker = makeVehicle({
+      id: 'rb_blocker',
+      typeId: 'heavy_truck',
+      x: 88,
+      y: 400,
+      heading: 180,
+      speed: 0,
+      targetSpeed: 0,
+      driveMode: 'auto',
+      isRunning: false,
+      respectOneWay: true,
+    });
+    // Approaching sedan in the NW outer lane with the inner ring lane (r=122) completely empty
+    const runner = makeVehicle({
+      id: 'rb_runner',
+      typeId: 'sedan',
+      x: 128,
+      y: 288,
+      heading: 225,
+      speed: 75,
+      targetSpeed: 115,
+      driveMode: 'auto',
+      isRunning: true,
+      respectOneWay: true,
+    });
+
+    let vehicles = [blocker, runner];
+    let sawBypass = false;
+    let minR = Infinity;
+    let passedSouth = false;
+    let mergedBackOut = false;
+
+    for (let f = 0; f < 320; f++) {
+      const res = stepAllVehicles(vehicles, 0.025, () => idle, tiles, undefined, () => 0.75);
+      vehicles = res.vehicles;
+      const rv = vehicles.find((v) => v.id === 'rb_runner')!;
+      const fb = res.feedbackById['rb_runner'];
+      expect(fb?.collidingVehicleIds.length ?? 0, `collision at frame ${f}`).toBe(0);
+
+      const r = Math.hypot(rv.x - 240, rv.y - 400);
+      if (isVehicleBypassing('rb_runner')) sawBypass = true;
+      if (r < minR) minR = r;
+      if (rv.y > 460) {
+        passedSouth = true;
+        if (r > 144) mergedBackOut = true;
+      }
+    }
+
+    expect(sawBypass).toBe(true);
+    expect(minR).toBeLessThan(138);
+    expect(passedSouth).toBe(true);
+    expect(mergedBackOut).toBe(true);
+  });
+
+  it('executes a demi-tour onto the inverse road lane when persistently blocked on a two-way road', () => {
+    clearVehicleNavCache();
+    const tiles: PlacedTile[] = [
+      { id: 'd1', typeId: 'straight', gridX: 0, gridY: 0, rotation: 0, zIndex: 1 },
+      { id: 'd2', typeId: 'straight', gridX: 0, gridY: 1, rotation: 0, zIndex: 2 },
+      { id: 'd3', typeId: 'straight', gridX: 0, gridY: 2, rotation: 0, zIndex: 3 },
+      { id: 'd4', typeId: 'straight', gridX: 0, gridY: 3, rotation: 0, zIndex: 4 },
+      { id: 'd5', typeId: 'straight', gridX: 0, gridY: 4, rotation: 0, zIndex: 5 },
+    ];
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Both lanes blocked ahead so left bypass is impossible; inverse lane behind is completely clear
+    const blockerRight = makeVehicle({
+      id: 'blk_r',
+      typeId: 'heavy_truck',
+      x: 105,
+      y: 300,
+      heading: 0,
+      speed: 0,
+      targetSpeed: 0,
+      driveMode: 'manual',
+      isRunning: false,
+    });
+    const blockerLeft = makeVehicle({
+      id: 'blk_l',
+      typeId: 'heavy_truck',
+      x: 55,
+      y: 300,
+      heading: 180,
+      speed: 0,
+      targetSpeed: 0,
+      driveMode: 'manual',
+      isRunning: false,
+    });
+    const trapped = makeVehicle({
+      id: 'trapped_car',
+      typeId: 'sedan',
+      x: 105,
+      y: 410,
+      heading: 0,
+      speed: 40,
+      targetSpeed: 100,
+      driveMode: 'auto',
+      isRunning: true,
+    });
+
+    let vehicles = [blockerRight, blockerLeft, trapped];
+    let didDemiTour = false;
+    let maxSouthY = 0;
+
+    for (let f = 0; f < 220; f++) {
+      const res = stepAllVehicles(vehicles, 0.025, () => idle, tiles, undefined, () => 0.5);
+      vehicles = res.vehicles;
+      const tv = vehicles.find((v) => v.id === 'trapped_car')!;
+      if (Math.abs(tv.heading - 180) < 35) {
+        didDemiTour = true;
+      }
+      if (tv.y > maxSouthY) maxSouthY = tv.y;
+    }
+
+    expect(didDemiTour).toBe(true);
+    expect(maxSouthY).toBeGreaterThan(500);
+  });
+
+  it('recovers smoothly from a sideways-twisted roundabout bypass pileup without nose-diving into the island (image_0c330625)', () => {
+    clearVehicleNavCache();
+    const tiles = PRESETS.dual_roundabout_avenue;
+    const idle = { throttle: 0, brake: 0, steer: 0 };
+
+    // Exact layout from image_0c330625.png on dr_w (center 240, 400):
+    // cream_sedan twisted 90° East straight into the island; red_car inside inner lane;
+    // blue_tanker overlapping yellow_heavy in outer lane; grey_pickup & white_semi behind.
+    let vehicles: PlacedVehicle[] = [
+      makeVehicle({
+        id: 'white_semi',
+        typeId: 'semi_truck',
+        x: 158,
+        y: 266,
+        heading: 215,
+        speed: 0,
+        targetSpeed: 110,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'grey_pickup',
+        typeId: 'pickup',
+        x: 112,
+        y: 348,
+        heading: 160,
+        speed: 0,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'cream_sedan',
+        typeId: 'sedan',
+        x: 118,
+        y: 396,
+        heading: 90, // Twisted 90° straight into the center island!
+        speed: 0,
+        targetSpeed: 115,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'blue_tanker',
+        typeId: 'tanker',
+        x: 88,
+        y: 444,
+        heading: 175,
+        speed: 0,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'red_car',
+        typeId: 'sports_car',
+        x: 118,
+        y: 454,
+        heading: 175,
+        speed: 0,
+        targetSpeed: 125,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+      makeVehicle({
+        id: 'yellow_heavy',
+        typeId: 'heavy_truck',
+        x: 112,
+        y: 500,
+        heading: 145,
+        speed: 0,
+        targetSpeed: 105,
+        driveMode: 'auto',
+        isRunning: true,
+        respectOneWay: true,
+      }),
+    ];
+
+    const startPositions = new Map(vehicles.map((v) => [v.id, { x: v.x, y: v.y }]));
+    const maxDist = new Map<string, number>();
+    let finalFeedback: Record<string, { wrongWay: boolean; collidingVehicleIds: string[] }> = {};
+
+    for (let f = 0; f < 420; f++) {
+      const res = stepAllVehicles(vehicles, 0.02, () => idle, tiles, undefined, () => ((f * 7) % 100) / 100);
+      vehicles = res.vehicles;
+      finalFeedback = res.feedbackById;
+      for (const v of vehicles) {
+        const sp = startPositions.get(v.id)!;
+        maxDist.set(v.id, Math.max(maxDist.get(v.id) ?? 0, Math.hypot(v.x - sp.x, v.y - sp.y)));
+      }
+    }
+
+    // Twisted sedan must align back CCW, all red-box overlaps must clear, and every vehicle must move out
+    for (const v of vehicles) {
+      expect(finalFeedback[v.id]?.wrongWay, `${v.id} still wrongWay`).toBe(false);
+      expect(finalFeedback[v.id]?.collidingVehicleIds.length ?? 0, `${v.id} still overlapping`).toBe(0);
+      expect(maxDist.get(v.id) ?? 0, `${v.id} stayed stuck`).toBeGreaterThan(120);
+    }
+
+    // Verify a sedan bypassing a stopped truck in a roundabout NEVER turns perpendicular (>40°) into the island
+    clearVehicleNavCache();
+    const blocker = makeVehicle({
+      id: 'b1',
+      typeId: 'heavy_truck',
+      x: 88,
+      y: 400,
+      heading: 180,
+      speed: 0,
+      targetSpeed: 0,
+      driveMode: 'auto',
+      isRunning: false,
+    });
+    const bypasser = makeVehicle({
+      id: 'p1',
+      typeId: 'sedan',
+      x: 128,
+      y: 288,
+      heading: 225,
+      speed: 75,
+      targetSpeed: 115,
+      driveMode: 'auto',
+      isRunning: true,
+    });
+    let pair = [blocker, bypasser];
+    let minCcwDot = 1;
+    let sawBypassFrames = 0;
+    for (let f = 0; f < 160; f++) {
+      const res = stepAllVehicles(pair, 0.025, () => idle, tiles, undefined, () => 0.75);
+      pair = res.vehicles;
+      const pv = pair.find((v) => v.id === 'p1')!;
+      if (isVehicleBypassing('p1')) {
+        sawBypassFrames++;
+        const rx = pv.x - 240;
+        const ry = pv.y - 400;
+        const r = Math.hypot(rx, ry);
+        const ccwX = ry / r;
+        const ccwY = -rx / r;
+        const rad = (pv.heading * Math.PI) / 180;
+        const fwdX = Math.sin(rad);
+        const fwdY = -Math.cos(rad);
+        minCcwDot = Math.min(minCcwDot, fwdX * ccwX + fwdY * ccwY);
+      }
+    }
+    expect(sawBypassFrames).toBeGreaterThan(10);
+    expect(minCcwDot).toBeGreaterThan(0.8); // Never twists >36° off CCW tangent during lane change!
   });
 });
 

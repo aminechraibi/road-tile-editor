@@ -22,6 +22,21 @@ import {
 } from './roadNavigation';
 import { getVehicleDefinition } from './vehicleDefinitions';
 import { headingToForward, normalizeAngle } from './vehicleCollision';
+import {
+  buildLaneGraph,
+  findBestLaneForVehicle,
+  LaneEdge,
+  LaneGraph,
+  sampleLaneAtS,
+} from './laneGraph';
+import {
+  clearTrafficControllerCache,
+  computeIdmSpeedLimit,
+  evaluateConflictZoneYield,
+  evaluateDeadlockBreaker,
+  getActiveVehicleLaneId,
+  setActiveVehicleLaneId,
+} from './trafficController';
 
 export interface StepVehicleResult {
   vehicle: PlacedVehicle;
@@ -48,6 +63,8 @@ interface AutoDriveGuidance {
   desiredHeading: number;
   shouldStop: boolean;
   shouldReverse?: boolean;
+  /** True when a vehicle is facing wrong-way inside a roundabout and should actively reverse/turn to CCW. */
+  wrongWayRecover?: boolean;
   stopReason?: 'dead_end' | 'barricade' | 'one_way';
   recoveryVec?: { x: number; y: number };
   speedLimit?: number;
@@ -90,19 +107,49 @@ const vehicleOvertakeStates = new Map<string, OvertakeState>();
 const vehicleStuckFrames = new Map<string, number>();
 /** Transient intelligent multi-phase unstuck state (reverse/forward wiggle, arc steer, escape nudge, U-turn). */
 const vehicleUnstuckStates = new Map<string, UnstuckState>();
+/** Cached arc-length LaneGraphs keyed by laneSide + road layout signature. */
+const laneGraphCache = new Map<string, LaneGraph>();
+/** Consecutive stalled/jammed frames per vehicle for the batch car-by-car jam cluster resolver. */
+const jamStuckFrames = new Map<string, number>();
 
-/** Clears cached random junction/roundabout choices, overtaking state, stuck counters, and unstuck state. */
+function getCachedLaneGraph(
+  tiles: PlacedTile[],
+  ports: CalculatedPort[],
+  laneSide: 'right' | 'left'
+): LaneGraph {
+  const sig = `${laneSide}::${tiles
+    .map(
+      (t) =>
+        `${t.id}:${t.typeId}:${t.gridX}:${t.gridY}:${t.rotation}:${t.laneMode ?? 's'}:${t.middleLineType ?? 'd'}:${t.bezierOffset ?? 0}:${t.isNarrow ? 1 : 0}:${t.startBlocked ? 1 : 0}${t.endBlocked ? 1 : 0}${t.port3Blocked ? 1 : 0}${t.port4Blocked ? 1 : 0}`
+    )
+    .join('|')}`;
+  const existing = laneGraphCache.get(sig);
+  if (existing) return existing;
+  const built = buildLaneGraph(tiles, ports, laneSide);
+  if (laneGraphCache.size >= 4) {
+    laneGraphCache.clear();
+  }
+  laneGraphCache.set(sig, built);
+  return built;
+}
+
+/** Clears cached random junction/roundabout choices, overtaking state, stuck counters, unstuck state, and traffic controller state. */
 export function clearVehicleNavCache(vehicleId?: string): void {
   if (vehicleId) {
     vehicleNavDecisions.delete(vehicleId);
     vehicleOvertakeStates.delete(vehicleId);
     vehicleStuckFrames.delete(vehicleId);
     vehicleUnstuckStates.delete(vehicleId);
+    jamStuckFrames.delete(vehicleId);
+    clearTrafficControllerCache(vehicleId);
   } else {
     vehicleNavDecisions.clear();
     vehicleOvertakeStates.clear();
     vehicleStuckFrames.clear();
     vehicleUnstuckStates.clear();
+    jamStuckFrames.clear();
+    laneGraphCache.clear();
+    clearTrafficControllerCache();
   }
 }
 
@@ -154,17 +201,29 @@ function evaluateOvertaking(
   tile: PlacedTile,
   isNarrow: boolean,
   tiles: PlacedTile[],
-  otherVehicles: PlacedVehicle[]
+  otherVehicles: PlacedVehicle[],
+  localX?: number,
+  localY?: number
 ): boolean {
   const isStraight = tile.typeId === 'straight' || tile.typeId.startsWith('straight');
   const isCurve = tile.typeId === 'curve_standard';
+  const isRoundabout = tile.typeId === 'roundabout_standard';
   const hasDividedMedian = tile.hasMiddleLine !== false && tile.middleLineType === 'divided';
 
-  // Disallow overtaking/bypassing on narrow roads, divided medians, or tight roundabout rings.
-  // Allow initiating on straights and curves (for stopped/stuck obstacles), and keep an active
-  // bypass alive across straight/curve seams so vehicles never swerve back into a stopped car!
+  const rbCenter = C * 1.5;
+  const rbRx = (localX ?? rbCenter) - rbCenter;
+  const rbRy = (localY ?? rbCenter) - rbCenter;
+  const rbR = isRoundabout ? Math.hypot(rbRx, rbRy) || 1 : Infinity;
+  const inRoundaboutRing = isRoundabout && rbR <= 185;
+
+  // Disallow overtaking/bypassing on narrow roads, divided medians, or roundabout entry/exit legs.
+  // Allow initiating on straights, curves (for stopped/stuck obstacles), and inside the wide 85px
+  // roundabout ring (using the empty inner/left lane r=122..126 to bypass stopped outer-lane jams).
+  // Also disallow initiating an overtake/bypass right before a roundabout entry so trailing cars
+  // never drive head-on into the roundabout's outbound exit lane (like the red car in image_6d2bf5d0).
   const existing = vehicleOvertakeStates.get(vehicle.id);
-  const canStayHere = existing?.active && !isNarrow && !hasDividedMedian && (isStraight || isCurve);
+  const canStayHere =
+    existing?.active && !isNarrow && !hasDividedMedian && (isStraight || isCurve || inRoundaboutRing);
   if (
     vehicle.driveMode !== 'auto' ||
     !vehicle.isRunning ||
@@ -172,8 +231,144 @@ function evaluateOvertaking(
     otherVehicles.length === 0 ||
     isNarrow ||
     hasDividedMedian ||
-    (!isStraight && !isCurve && !canStayHere)
+    (!isStraight && !isCurve && !inRoundaboutRing && !canStayHere)
   ) {
+    vehicleOvertakeStates.delete(vehicle.id);
+    return false;
+  }
+
+  // Inside the roundabout circulating ring: bypass stopped/stuck outer-lane vehicles via the left (inner) lane
+  if (inRoundaboutRing) {
+    const worldCx = tile.gridX * C + rbCenter;
+    const worldCy = tile.gridY * C + rbCenter;
+    const myTheta = Math.atan2(vehicle.y - worldCy, vehicle.x - worldCx);
+    const innerLaneR = def.length >= 65 ? 126 : 122;
+    const ccwLocal = { x: rbRy / rbR, y: -rbRx / rbR };
+    const ccwWorld = rotateLocalVector(ccwLocal.x, ccwLocal.y, tile.rotation);
+    const ccwHeading = normalizeAngle((Math.atan2(ccwWorld.x, -ccwWorld.y) * 180) / Math.PI);
+    const radUnit = rotateLocalVector(rbRx / rbR, rbRy / rbR, tile.rotation);
+
+    const getCcwArc = (o: PlacedVehicle): number => {
+      const oTheta = Math.atan2(o.y - worldCy, o.x - worldCx);
+      let dTheta = myTheta - oTheta; // SVG Y-down: CCW decreases angle
+      while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+      while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+      return dTheta * rbR;
+    };
+    const getRadius = (o: PlacedVehicle): number => Math.hypot(o.x - worldCx, o.y - worldCy);
+
+    if (existing?.active) {
+      const target = otherVehicles.find((o) => o.id === existing.targetVehicleId);
+      if (!target) {
+        vehicleOvertakeStates.delete(vehicle.id);
+        return false;
+      }
+      // Abort only if another vehicle directly blocks the inner lane ahead of us
+      const innerBlocked = otherVehicles.some((o) => {
+        if (o.id === target.id) return false;
+        const oR = getRadius(o);
+        if (oR >= 138) return false;
+        const oDef = getVehicleDefinition(o.typeId);
+        const oArc = getCcwArc(o);
+        return oArc > 4 && oArc < def.length * 0.55 + oDef.length * 0.5 + 22;
+      });
+      if (innerBlocked) {
+        vehicleOvertakeStates.delete(vehicle.id);
+        return false;
+      }
+
+      const targetDef = getVehicleDefinition(target.typeId);
+      const tArc = getCcwArc(target);
+      if (tArc < -(def.length * 0.5 + targetDef.length * 0.5 + 14)) {
+        // Stay inside inner lane if another stopped outer-lane blocker sits right ahead or outer lane is occupied
+        const outerOccupiedOrJammed = otherVehicles.some((o) => {
+          const oR = getRadius(o);
+          if (oR <= 134 || oR > 198) return false;
+          const oDef = getVehicleDefinition(o.typeId);
+          const oArc = getCcwArc(o);
+          const overlapSide = Math.abs(oArc) < def.length * 0.5 + oDef.length * 0.5 + 18;
+          const stoppedAhead =
+            (Math.abs(o.speed) < 12 || isVehicleStuck(o.id)) &&
+            oArc > -8 &&
+            oArc < def.length + oDef.length + 55;
+          return overlapSide || stoppedAhead;
+        });
+        if (!outerOccupiedOrJammed) {
+          vehicleOvertakeStates.delete(vehicle.id);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if (effectiveTargetSpeed < 15) return false;
+
+    // Straighten along the CCW ring first before starting a left-lane bypass
+    const curFwd = headingToForward(vehicle.heading);
+    if (curFwd.x * ccwWorld.x + curFwd.y * ccwWorld.y < 0.7) return false;
+
+    // Scan ahead along the CCW ring for a stopped, stuck, or creeping outer-lane obstacle
+    let front: PlacedVehicle | null = null;
+    let frontArc = Infinity;
+    for (const o of otherVehicles) {
+      const oR = getRadius(o);
+      if (oR <= 130 || oR > 198) continue;
+      const oStoppedOrStuck = Math.abs(o.speed) < 12 || isVehicleStuck(o.id);
+      if (!oStoppedOrStuck) continue;
+      const oDef = getVehicleDefinition(o.typeId);
+      const oArc = getCcwArc(o);
+      const maxDetect = def.length + oDef.length + 145;
+      if (oArc >= def.length * 0.45 && oArc <= maxDetect) {
+        if (oArc < frontArc) {
+          front = o;
+          frontArc = oArc;
+        }
+      }
+    }
+    if (!front) return false;
+
+    const frontDef = getVehicleDefinition(front.typeId);
+    const clearAheadArc = frontArc + frontDef.length * 0.6 + def.length * 0.6 + 40;
+    const innerLaneOccupied = otherVehicles.some((o) => {
+      if (o.id === front!.id) return false;
+      const oR = getRadius(o);
+      if (oR >= 140) return false;
+      const oDef = getVehicleDefinition(o.typeId);
+      const oArc = getCcwArc(o);
+      return oArc > -(def.length * 0.6 + oDef.length * 0.5 + 12) && oArc < clearAheadArc;
+    });
+    if (innerLaneOccupied) return false;
+
+    // Verify the inner ring lane spot alongside us is valid asphalt and clear of collisions
+    const innerX = worldCx + radUnit.x * innerLaneR;
+    const innerY = worldCy + radUnit.y * innerLaneR;
+    const innerSurface = sampleSurfaceAtPoint(innerX, innerY, tiles);
+    if (!innerSurface.onSurface || innerSurface.isDividedMedian) return false;
+    if (!validateVehiclePlacement(innerX, innerY, ccwHeading, def, tiles, otherVehicles, vehicle.id).valid) {
+      return false;
+    }
+
+    vehicleOvertakeStates.set(vehicle.id, {
+      targetVehicleId: front.id,
+      active: true,
+      isBypass: true,
+    });
+    return true;
+  }
+
+  // Abort/skip overtaking when approaching a roundabout entry within 115px ahead along travel direction
+  const fwdCheck = headingToForward(vehicle.heading);
+  const probeAheadRb = sampleSurfaceAtPoint(
+    vehicle.x + fwdCheck.x * 115,
+    vehicle.y + fwdCheck.y * 115,
+    tiles
+  );
+  const probeNearRb = sampleSurfaceAtPoint(
+    vehicle.x + fwdCheck.x * 55,
+    vehicle.y + fwdCheck.y * 55,
+    tiles
+  );
+  if (probeAheadRb.kind === 'roundabout' || probeNearRb.kind === 'roundabout') {
     vehicleOvertakeStates.delete(vehicle.id);
     return false;
   }
@@ -404,7 +599,9 @@ function computeAutoDriveGuidance(
     tile,
     !!sample.isNarrow,
     tiles,
-    otherVehicles
+    otherVehicles,
+    sample.localX,
+    sample.localY
   );
   const fwd = headingToForward(vehicle.heading);
   const laneSign = overtaking ? -1 : vehicle.laneSide === 'left' ? -1 : 1;
@@ -535,7 +732,8 @@ function computeAutoDriveGuidance(
         : Math.max(HALF - safeMargin, Math.min(HALF + safeMargin, rawTarget));
     const curveSpeedLimit = isLongRig ? (def.length >= 90 ? 72 : 84) : undefined;
     const radialError = targetRadius - r;
-    const corrLocal = { x: (rx / r) * radialError * 0.065, y: (ry / r) * radialError * 0.065 };
+    const clampedRadialCorr = Math.max(-0.48, Math.min(0.48, radialError * 0.055));
+    const corrLocal = { x: (rx / r) * clampedRadialCorr, y: (ry / r) * clampedRadialCorr };
     const corrWorld = rotateLocalVector(corrLocal.x, corrLocal.y, tile.rotation);
     const recoveryVec =
       Math.abs(radialError) > 1
@@ -571,8 +769,8 @@ function computeAutoDriveGuidance(
     const r = Math.hypot(rx, ry) || 1;
     const isLongRig = def.length >= 65;
     // Right lane = outer ring (152px for long rigs so corners stay well inside the ring, 158px for cars);
-    // left lane = inner ring (122px)
-    const rLane = overtaking || vehicle.laneSide === 'left' ? 122 : isLongRig ? 152 : 158;
+    // left lane = inner ring (126px for long rigs to clear island curb, 122px for cars)
+    const rLane = overtaking || vehicle.laneSide === 'left' ? (isLongRig ? 126 : 122) : isLongRig ? 152 : 158;
     const turnSpeedCap = isLongRig ? (def.length >= 90 ? 54 : 62) : 92;
 
     // On straight entry/exit legs: use the true axial leg direction (NOT radial toward center!)
@@ -615,35 +813,10 @@ function computeAutoDriveGuidance(
             )
           : undefined;
 
-      // Yield before the roundabout ring edge whenever circulating traffic approaches from the left (CCW)
-      // or occupies the swept path across this entry leg — gives long trucks full clearance to exit/pass!
-      if (isEntering && otherVehicles.length > 0) {
+      // Roundabout entry yielding is managed centrally by trafficController.evaluateConflictZoneYield
+      // (with pre-entry lookahead, anti-starvation override, and wait-graph deadlock breaking).
+      if (isEntering) {
         const noseR = r - def.length * 0.5;
-        if (noseR > 188 && noseR < 246) {
-          const wRelX = vehicle.x - worldCenterX;
-          const wRelY = vehicle.y - worldCenterY;
-          const entryAng = Math.atan2(wRelY, wRelX);
-          const mustYield = otherVehicles.some((o) => {
-            const oRelX = o.x - worldCenterX;
-            const oRelY = o.y - worldCenterY;
-            const oR = Math.hypot(oRelX, oRelY);
-            if (oR < 90 || oR > 202) return false;
-            const oDef = getVehicleDefinition(o.typeId);
-            const oAng = Math.atan2(oRelY, oRelX);
-            // In SVG Y-down coords, CCW circulation DECREASES angle, so upstream approaching traffic has diff > 0
-            let diff = oAng - entryAng;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            const isLongOther = oDef.length >= 65;
-            const minDiff = isLongOther ? -0.48 : -0.32;
-            const maxDiff = isLongOther ? 1.5 : 1.08;
-            if (diff < minDiff || diff > maxDiff) return false;
-            return Math.abs(o.speed) > 4 || Math.abs(diff) < 0.78;
-          });
-          if (mustYield) {
-            return { desiredHeading, shouldStop: true, recoveryVec };
-          }
-        }
         return { desiredHeading, shouldStop: false, recoveryVec, speedLimit: noseR < 225 ? turnSpeedCap : undefined };
       }
 
@@ -667,15 +840,30 @@ function computeAutoDriveGuidance(
     // Circulate counter-clockwise around center (matching rendered roundabout flow arrows)
     const ccwLocal = { x: ry / r, y: -rx / r };
     const ccwWorld = rotateLocalVector(ccwLocal.x, ccwLocal.y, tile.rotation);
-    if (vehicle.respectOneWay && fwd.x * ccwWorld.x + fwd.y * ccwWorld.y < -0.35) {
-      return { desiredHeading: vehicle.heading, shouldStop: true, stopReason: 'one_way' };
+    const ccwHeading = normalizeAngle((Math.atan2(ccwWorld.x, -ccwWorld.y) * 180) / Math.PI);
+    const radialErrorCcw = rLane - r;
+    const ccwRecoveryVec =
+      Math.abs(radialErrorCcw) > 1
+        ? rotateLocalVector((rx / r) * Math.sign(radialErrorCcw), (ry / r) * Math.sign(radialErrorCcw), tile.rotation)
+        : undefined;
+    const inLegMouth = r > 162 && (Math.abs(rx) <= halfWidth + 4 || Math.abs(ry) <= halfWidth + 4);
+    if (!inLegMouth && fwd.x * ccwWorld.x + fwd.y * ccwWorld.y < -0.45) {
+      // NEVER permanently freeze inside a roundabout when facing wrong-way (e.g. after a pinch,
+      // manual rotation, or prior jam)! Signal intelligent reverse/turn recovery toward CCW flow.
+      return {
+        desiredHeading: ccwHeading,
+        shouldStop: false,
+        wrongWayRecover: true,
+        recoveryVec: ccwRecoveryVec,
+        speedLimit: Math.min(turnSpeedCap, 48),
+      };
     }
 
     // Pick a random valid exit (avoiding dead ends) and peel smoothly off the ring
     // ONLY once inside the exit leg's asphalt mouth so cars never clip the circular outer curb!
     // Slow long rigs smoothly as they approach their exit so they hug the outbound lane instead of
     // overshooting into the inbound lane.
-    const chosenExit = getOrChooseTileDecision(vehicle, tile, tiles, portsCache, rng);
+    const chosenExit = !overtaking ? getOrChooseTileDecision(vehicle, tile, tiles, portsCache, rng) : null;
     let approachSpeedLimit: number | undefined = isLongRig ? 72 : undefined;
     if (chosenExit) {
       const outVec = PORT_DIR_VECTORS[chosenExit.dir];
@@ -711,7 +899,14 @@ function computeAutoDriveGuidance(
     }
 
     const radialError = rLane - r;
-    const corrWorld = rotateLocalVector((rx / r) * radialError * 0.065, (ry / r) * radialError * 0.065, tile.rotation);
+    // Clamp radial lane-change gain so switching between outer (158) and inner (122) lanes
+    // glides gently (~20° diagonal) around the ring instead of turning perpendicular into the island!
+    const clampedRadialCorr = Math.max(-0.38, Math.min(0.38, radialError * 0.045));
+    const corrWorld = rotateLocalVector(
+      (rx / r) * clampedRadialCorr,
+      (ry / r) * clampedRadialCorr,
+      tile.rotation
+    );
     const recoveryVec =
       Math.abs(radialError) > 1
         ? rotateLocalVector((rx / r) * Math.sign(radialError), (ry / r) * Math.sign(radialError), tile.rotation)
@@ -804,7 +999,9 @@ function computeBestEscapePose(
   tiles: PlacedTile[],
   otherVehicles: PlacedVehicle[]
 ): { x: number; y: number; heading: number } | null {
-  const headingOffsets = [0, 22, -22, 45, -45, 70, -70];
+  const here = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
+  const tightCurveZone = here.kind === 'roundabout' || here.kind === 'curve';
+  const headingOffsets = tightCurveZone ? [0, 10, -10, 20, -20] : [0, 22, -22, 45, -45, 70, -70];
   let best: { x: number; y: number; heading: number; score: number } | null = null;
 
   for (const mag of [6, 12, 18, 24]) {
@@ -876,8 +1073,112 @@ export function stepVehicle(
   const guidance = hasAuto
     ? computeAutoDriveGuidance(vehicle, tiles, activePorts, rng, otherVehicles, effectiveTargetSpeed)
     : null;
-  const activeUnstuck = hasAuto && !guidance?.shouldStop ? vehicleUnstuckStates.get(vehicle.id) : undefined;
-  if (guidance?.shouldStop) {
+
+  // Lane Graph + Traffic Controller (IDM car-following + Keep-Clear pre-entry yield + wait-graph deadlock check)
+  let currentLaneMatch: { lane: LaneEdge; s: number; dist: number } | null = null;
+  let idmSpeedLimit: number | undefined;
+  let idmLeaderId: string | null = null;
+  let idmShouldHold = false;
+  let isYieldHolding = false;
+  let conflictBlockerIds: string[] = [];
+  let isCycleBreaker = false;
+  let activeLaneGraph: LaneGraph | null = null;
+
+  if (hasAuto && !guidance?.shouldStop && !guidance?.shouldReverse && !guidance?.wrongWayRecover) {
+    const surfaceNow = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
+    if (surfaceNow.tile) {
+      activeLaneGraph = getCachedLaneGraph(tiles, activePorts, vehicle.laneSide);
+      const currFwd = headingToForward(vehicle.heading);
+      currentLaneMatch = findBestLaneForVehicle(
+        activeLaneGraph,
+        surfaceNow.tile.id,
+        vehicle.x,
+        vehicle.y,
+        currFwd.x,
+        currFwd.y,
+        getActiveVehicleLaneId(vehicle.id)
+      );
+      if (currentLaneMatch) {
+        setActiveVehicleLaneId(vehicle.id, currentLaneMatch.lane.id);
+
+        const overtakeState = vehicleOvertakeStates.get(vehicle.id);
+        const ignoreOvertakeId = overtakeState?.active ? overtakeState.targetVehicleId : undefined;
+        const baseDesired = Math.min(effectiveMaxSpeed, guidance?.speedLimit ?? effectiveMaxSpeed, effectiveTargetSpeed);
+
+        // Keep-Clear conflict-zone yield (roundabout pre-entry lookahead + junction box protection)
+        const yieldRes = evaluateConflictZoneYield(
+          activeLaneGraph,
+          vehicle,
+          def,
+          currentLaneMatch.lane,
+          currentLaneMatch.s,
+          tiles,
+          otherVehicles
+        );
+        if (yieldRes.mustYield) {
+          isYieldHolding = true;
+          conflictBlockerIds = yieldRes.blockerIds;
+        }
+
+        // Smooth IDM car-following along the current lane spline + planned successor chain
+        if (otherVehicles.length > 0 && !isYieldHolding) {
+          const idm = computeIdmSpeedLimit(
+            activeLaneGraph,
+            vehicle,
+            def,
+            currentLaneMatch.lane,
+            currentLaneMatch.s,
+            baseDesired,
+            clampedDt,
+            otherVehicles,
+            undefined,
+            ignoreOvertakeId
+          );
+          idmSpeedLimit = idm.speedLimit;
+          idmLeaderId = idm.leaderId;
+          idmShouldHold = idm.shouldHold;
+        }
+
+        // Check wait-graph deadlock cycle breaker for stalled vehicles in roundabouts, junctions, or curves
+        const zoneId =
+          currentLaneMatch.lane.zoneId ??
+          (surfaceNow.kind === 'roundabout' || surfaceNow.kind === 'intersection' || surfaceNow.kind === 'curve'
+            ? surfaceNow.tile.id
+            : undefined);
+        const stuckCount = vehicleStuckFrames.get(vehicle.id) ?? 0;
+        const waitTargets =
+          conflictBlockerIds.length > 0
+            ? conflictBlockerIds
+            : idmLeaderId
+            ? [idmLeaderId]
+            : [];
+        if (zoneId && waitTargets.length > 0 && stuckCount >= 6) {
+          const progress =
+            currentLaneMatch.lane.totalLength > 1
+              ? currentLaneMatch.s / currentLaneMatch.lane.totalLength
+              : 0;
+          const dl = evaluateDeadlockBreaker(
+            vehicle.id,
+            zoneId,
+            waitTargets,
+            stuckCount,
+            progress,
+            [...otherVehicles, vehicle]
+          );
+          if (dl.inDeadlock && dl.isCycleBreaker) {
+            isCycleBreaker = true;
+            isYieldHolding = false;
+            idmShouldHold = false;
+            idmSpeedLimit = Math.max(idmSpeedLimit ?? 0, Math.min(baseDesired, 58));
+          }
+        }
+      }
+    }
+  }
+
+  const activeUnstuck =
+    hasAuto && !guidance?.shouldStop && !isYieldHolding ? vehicleUnstuckStates.get(vehicle.id) : undefined;
+  if (guidance?.shouldStop || isYieldHolding) {
     vehicleUnstuckStates.delete(vehicle.id);
   }
   let unstuckEscapeApplied = false;
@@ -911,14 +1212,26 @@ export function stepVehicle(
     const creepFwdSpeed = Math.min(effectiveMaxSpeed, Math.max(36, Math.min(54, effectiveTargetSpeed * 0.65)));
     const preferredHeading = guidance?.desiredHeading ?? vehicle.heading;
 
+    const hereForUnstuck = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
+    const inRbUnstuck = hereForUnstuck.kind === 'roundabout';
+
     if (activeUnstuck.phase === 'reverse_left' || activeUnstuck.phase === 'reverse_right') {
-      const steerDir = activeUnstuck.phase === 'reverse_left' ? -1 : 1;
       nextSpeed = moveTowards(nextSpeed, -revSpeed, def.acceleration * 1.2 * clampedDt);
-      nextHeading = normalizeAngle(nextHeading + steerDir * Math.max(def.turnRate * 0.85, 95) * clampedDt);
+      if (inRbUnstuck) {
+        // Inside a roundabout, reverse while straightening toward CCW instead of spinning sideways into the island
+        const diff = shortestAngleDiff(nextHeading, preferredHeading);
+        const maxTurn = Math.max(def.turnRate * 0.9, 100) * clampedDt;
+        nextHeading = normalizeAngle(nextHeading + Math.max(-maxTurn, Math.min(maxTurn, diff)));
+      } else {
+        const steerDir = activeUnstuck.phase === 'reverse_left' ? -1 : 1;
+        nextHeading = normalizeAngle(nextHeading + steerDir * Math.max(def.turnRate * 0.85, 95) * clampedDt);
+      }
     } else if (activeUnstuck.phase === 'forward_right' || activeUnstuck.phase === 'forward_left') {
       const steerSign = activeUnstuck.phase === 'forward_right' ? 1 : -1;
       nextSpeed = moveTowards(Math.max(nextSpeed, 0), creepFwdSpeed, def.acceleration * 1.1 * clampedDt);
-      const candidateOffsets = [steerSign * 18, steerSign * 34, 0, -steerSign * 18, -steerSign * 34];
+      const candidateOffsets = inRbUnstuck
+        ? [0, steerSign * 10, -steerSign * 10, steerSign * 18, -steerSign * 18]
+        : [steerSign * 18, steerSign * 34, 0, -steerSign * 18, -steerSign * 34];
       let chosenHeading = preferredHeading;
       for (const off of candidateOffsets) {
         const ch = normalizeAngle(preferredHeading + off);
@@ -997,7 +1310,74 @@ export function stepVehicle(
       }
     }
   } else if (hasAuto) {
-    if (guidance?.shouldReverse) {
+    if (guidance?.wrongWayRecover) {
+      // Intelligent wrong-way roundabout recovery:
+      // 1) Try clean 180° flip to CCW in place if footprint fits with zero overlap
+      // 2) Otherwise, reverse smoothly backward into open asphalt while steering nose toward CCW
+      // 3) Or rotate smoothly in place / creep forward along valid open arc toward CCW
+      const revHeading = guidance.desiredHeading;
+      const ccwCheck = validateVehiclePlacement(vehicle.x, vehicle.y, revHeading, def, tiles, otherVehicles, vehicle.id);
+      if (ccwCheck.valid) {
+        nextHeading = revHeading;
+        nextSpeed = Math.min(effectiveMaxSpeed, Math.max(36, Math.min(52, vehicle.targetSpeed * 0.55)));
+        vehicleNavDecisions.delete(vehicle.id);
+        vehicleStuckFrames.delete(vehicle.id);
+      } else {
+        const diff = shortestAngleDiff(vehicle.heading, revHeading);
+        const turnSign = diff >= 0 ? 1 : -1;
+        const currFwd = headingToForward(vehicle.heading);
+        const maxTurn = Math.max(def.turnRate * 1.15, 115) * clampedDt;
+        const revSpeed = Math.min(44, def.maxReverseSpeed * 0.9);
+        const backDist = Math.max(6, revSpeed * clampedDt * 2.5);
+
+        // Try reversing backward while swinging rear around so nose aligns with CCW flow
+        const steeredRevHeading = normalizeAngle(vehicle.heading + turnSign * maxTurn);
+        const revBackX = vehicle.x - currFwd.x * backDist;
+        const revBackY = vehicle.y - currFwd.y * backDist;
+        const canReverseSteer = validateVehiclePlacement(revBackX, revBackY, steeredRevHeading, def, tiles, otherVehicles, vehicle.id).valid;
+        const canReverseStraight = validateVehiclePlacement(revBackX, revBackY, vehicle.heading, def, tiles, otherVehicles, vehicle.id).valid;
+
+        if (canReverseSteer) {
+          nextSpeed = moveTowards(nextSpeed, -revSpeed, def.acceleration * 1.2 * clampedDt);
+          nextHeading = steeredRevHeading;
+        } else if (canReverseStraight) {
+          nextSpeed = moveTowards(nextSpeed, -revSpeed, def.acceleration * 1.2 * clampedDt);
+          nextHeading = vehicle.heading;
+        } else {
+          // Try rotating toward CCW in small increments (preferring whichever direction fits on the ring)
+          const candTurn = [turnSign * maxTurn, -turnSign * maxTurn, turnSign * maxTurn * 0.5];
+          let turned = false;
+          for (const dtDeg of candTurn) {
+            const ch = normalizeAngle(vehicle.heading + dtDeg);
+            if (validateVehiclePlacement(vehicle.x, vehicle.y, ch, def, tiles, otherVehicles, vehicle.id).valid) {
+              nextHeading = ch;
+              nextSpeed = 0;
+              turned = true;
+              break;
+            }
+          }
+          if (!turned) {
+            // Check further escape pose toward CCW (back into open ring asphalt)
+            const esc = computeBestEscapePose(vehicle, def, revHeading, tiles, otherVehicles);
+            if (esc) {
+              const finalEscSurface = sampleSurfaceAtPoint(esc.x, esc.y, tiles);
+              return {
+                vehicle: { ...vehicle, x: esc.x, y: esc.y, heading: esc.heading, speed: 18 },
+                feedback: {
+                  onSurface: finalEscSurface.onSurface,
+                  surfaceKind: finalEscSurface.kind,
+                  wrongWay: isWrongWayOnSurface(finalEscSurface, esc.heading),
+                  blockedBy: undefined,
+                  collidingVehicleIds: [],
+                  braking: false,
+                },
+              };
+            }
+            nextSpeed = moveTowards(nextSpeed, -revSpeed * 0.65, def.acceleration * clampedDt);
+          }
+        }
+      }
+    } else if (guidance?.shouldReverse) {
       // Smooth dead-end U-turn: flip heading 180° (identical footprint!) and continue in return lane
       nextHeading = normalizeAngle(vehicle.heading + 180);
       const target = Math.min(effectiveMaxSpeed, Math.max(40, vehicle.targetSpeed * 0.65));
@@ -1006,13 +1386,25 @@ export function stepVehicle(
     } else if (guidance?.shouldStop) {
       nextSpeed = moveTowards(nextSpeed, 0, def.brakeDeceleration * clampedDt);
       blockedBy = guidance.stopReason;
+    } else if (isYieldHolding) {
+      // Smooth Keep-Clear yield stop outside the conflict zone (no collision error outline!)
+      nextSpeed = moveTowards(nextSpeed, 0, def.brakeDeceleration * 1.15 * clampedDt);
+      if (guidance) {
+        const diff = shortestAngleDiff(nextHeading, guidance.desiredHeading);
+        const maxTurn = Math.max(def.turnRate * 1.15, 130) * clampedDt;
+        const delta = Math.max(-maxTurn, Math.min(maxTurn, diff));
+        nextHeading = normalizeAngle(nextHeading + delta);
+      }
     } else {
       const target = Math.min(
         effectiveMaxSpeed,
         guidance?.speedLimit ?? effectiveMaxSpeed,
+        idmSpeedLimit ?? effectiveMaxSpeed,
         Math.max(0, vehicle.targetSpeed)
       );
-      if (nextSpeed < target) {
+      if (idmShouldHold && !isCycleBreaker) {
+        nextSpeed = moveTowards(nextSpeed, 0, def.brakeDeceleration * 1.25 * clampedDt);
+      } else if (nextSpeed < target) {
         nextSpeed = moveTowards(nextSpeed, target, def.acceleration * clampedDt);
       } else {
         nextSpeed = moveTowards(nextSpeed, target, def.brakeDeceleration * 0.7 * clampedDt);
@@ -1034,16 +1426,16 @@ export function stepVehicle(
   // following the steered direction so long rigs (semi/tanker) never project a full-length ghost box
   // straight off a roundabout curve into yielding vehicles waiting outside the ring.
   let probeBlockerIds: string[] = [];
-  if (hasAuto && nextSpeed > 0 && otherVehicles.length > 0 && !guidance?.shouldStop) {
+  if (hasAuto && nextSpeed > 0 && otherVehicles.length > 0 && !guidance?.shouldStop && !isYieldHolding) {
     const probeHeading = guidance
-      ? normalizeAngle(nextHeading + shortestAngleDiff(nextHeading, guidance.desiredHeading) * 0.65)
+      ? normalizeAngle(nextHeading + shortestAngleDiff(nextHeading, guidance.desiredHeading) * 0.45)
       : nextHeading;
     const probeFwd = headingToForward(probeHeading);
     const sensorLen = Math.min(20, def.length * 0.4);
     const sensorDef: VehicleDefinition = {
       ...def,
       length: sensorLen,
-      width: Math.max(16, def.width - 4),
+      width: Math.max(14, def.width - 8),
     };
     const probeCenterDist = def.length * 0.5 + sensorLen * 0.5 + 3;
     const probe = validateVehiclePlacement(
@@ -1083,7 +1475,10 @@ export function stepVehicle(
 
     const candidateSurface = sampleSurfaceAtPoint(candidateX, candidateY, tiles);
     const movingWrongWay =
-      vehicle.respectOneWay && nextSpeed > 5 && isWrongWayOnSurface(candidateSurface, nextHeading);
+      !guidance?.wrongWayRecover &&
+      vehicle.respectOneWay &&
+      nextSpeed > 5 &&
+      isWrongWayOnSurface(candidateSurface, nextHeading);
 
     if (movingWrongWay) {
       nextSpeed = 0;
@@ -1225,44 +1620,92 @@ export function stepVehicle(
     }
   }
 
-  // Cross-path / side-swipe anti-deadlock recovery inside roundabouts and intersections:
-  // if two stopped vehicles are pinned at an angle (not a straight same-lane queue), the lower-priority
-  // vehicle gently backs up / nudges clear so traffic never permanently freezes.
-  const activeBlockerIds = collidingVehicleIds.length > 0 ? collidingVehicleIds : probeBlockerIds;
-  if (
-    hasAuto &&
-    !guidance?.shouldStop &&
-    blockedBy === 'vehicle_collision' &&
-    activeBlockerIds.length > 0
-  ) {
+  // Deadlock cycle breaker: if a conflict-zone deadlock is confirmed and this vehicle is chosen
+  // as the priority breaker, advance strictly forward along its lane spline so circular knots untangle
+  // cleanly without sideways jackknifing or leaving the asphalt.
+  const activeBlockerIds =
+    collidingVehicleIds.length > 0
+      ? collidingVehicleIds
+      : probeBlockerIds.length > 0
+      ? probeBlockerIds
+      : conflictBlockerIds.length > 0
+      ? conflictBlockerIds
+      : idmLeaderId
+      ? [idmLeaderId]
+      : [];
+  const movedBeforeBreaker = Math.hypot(nextX - vehicle.x, nextY - vehicle.y);
+  if (hasAuto && !guidance?.shouldStop && movedBeforeBreaker < 0.35 && activeBlockerIds.length > 0) {
     const stuckCount = vehicleStuckFrames.get(vehicle.id) ?? 0;
     const here = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
     if (
       (here.kind === 'roundabout' || here.kind === 'intersection' || here.kind === 'curve') &&
       stuckCount >= 10
     ) {
-      const blocker = otherVehicles.find((o) => activeBlockerIds.includes(o.id));
-      if (blocker && Math.abs(blocker.speed) < 6) {
+      if (isCycleBreaker && currentLaneMatch) {
+        // Advance strictly along the spline to break the wait cycle cleanly
+        const stepForwardDist = Math.max(4, Math.min(10, 48 * clampedDt * 2.2));
+        const targetSample = sampleLaneAtS(
+          currentLaneMatch.lane,
+          Math.min(currentLaneMatch.lane.totalLength, currentLaneMatch.s + stepForwardDist)
+        );
+        const splineCheck = validateVehiclePlacement(
+          targetSample.x,
+          targetSample.y,
+          targetSample.heading,
+          def,
+          tiles,
+          otherVehicles,
+          vehicle.id
+        );
+        if (splineCheck.valid) {
+          nextX = targetSample.x;
+          nextY = targetSample.y;
+          nextHeading = targetSample.heading;
+          nextSpeed = Math.max(nextSpeed, 36);
+          blockedBy = undefined;
+        }
+      } else {
+        // Intelligent backward-to-free-space retreat inside roundabouts/intersections:
+        // if blocked ahead (e.g. head-on exiting tanker vs inbound car, or pinched wrong-way queue),
+        // smoothly reverse straight back along open asphalt without jackknifing sideways so trapped
+        // vehicles can clear out and free the route!
         const myFwd = headingToForward(nextHeading);
-        const bFwd = headingToForward(blocker.heading);
-        const alignDot = myFwd.x * bFwd.x + myFwd.y * bFwd.y;
-        const crossAngle = alignDot < 0.7;
-        // Deterministic tie-breaker: shorter or higher-ID vehicle yields/backs slightly so both don't oscillate
-        const bDef = getVehicleDefinition(blocker.typeId);
-        const shouldYield =
-          crossAngle &&
-          (def.length < bDef.length || (def.length === bDef.length && vehicle.id > blocker.id));
-        if (shouldYield) {
+        const blocker = otherVehicles.find((o) => activeBlockerIds.includes(o.id));
+        const bSpeed = blocker ? Math.abs(blocker.speed) : 0;
+        const bFwd = blocker ? headingToForward(blocker.heading) : { x: 0, y: 0 };
+        const alignDot = blocker ? myFwd.x * bFwd.x + myFwd.y * bFwd.y : 0;
+        const isHeadOnOrCross = !blocker || alignDot < 0.7;
+        const canBackOff =
+          stuckCount >= 14 &&
+          bSpeed < 10 &&
+          (isHeadOnOrCross || stuckCount >= 26 || here.kind === 'roundabout');
+        if (canBackOff) {
           const backOpts = [
+            { x: vehicle.x - myFwd.x * 5, y: vehicle.y - myFwd.y * 5, h: nextHeading },
             { x: vehicle.x - myFwd.x * 3.5, y: vehicle.y - myFwd.y * 3.5, h: nextHeading },
-            { x: vehicle.x - myFwd.x * 6, y: vehicle.y - myFwd.y * 6, h: nextHeading },
+            { x: vehicle.x - myFwd.x * 8, y: vehicle.y - myFwd.y * 8, h: nextHeading },
           ];
+          let backed = false;
           for (const opt of backOpts) {
             if (validateVehiclePlacement(opt.x, opt.y, opt.h, def, tiles, otherVehicles, vehicle.id).valid) {
               nextX = opt.x;
               nextY = opt.y;
-              nextSpeed = 0;
+              nextSpeed = -24;
+              blockedBy = undefined;
+              backed = true;
               break;
+            }
+          }
+          // If blocked both straight ahead AND straight behind inside a roundabout/curve,
+          // find the nearest valid open-asphalt pose oriented toward the guidance heading
+          if (!backed && stuckCount >= 30 && guidance?.desiredHeading !== undefined) {
+            const esc = computeBestEscapePose(vehicle, def, guidance.desiredHeading, tiles, otherVehicles);
+            if (esc) {
+              nextX = esc.x;
+              nextY = esc.y;
+              nextHeading = esc.heading;
+              nextSpeed = 16;
+              blockedBy = undefined;
             }
           }
         }
@@ -1314,14 +1757,26 @@ export function stepVehicle(
       }
     }
   } else if (hasAuto && !guidance?.shouldStop && effectiveTargetSpeed > 5 && movedDist < 0.35) {
-    const isBoundaryStuck = blockedBy === 'off_road' || blockedBy === 'median' || blockedBy === undefined;
-    if (isBoundaryStuck || blockedByStoppedVehicle) {
+    const isBoundaryStuck = blockedBy === 'off_road' || blockedBy === 'median';
+    const isOpenStoppedStall = blockedBy === undefined && !isYieldHolding && !idmShouldHold;
+    const isIdmQueueHold = idmShouldHold && blockedBy === undefined;
+    const here = sampleSurfaceAtPoint(nextX, nextY, tiles);
+    const inConflictZone = here.kind === 'roundabout' || here.kind === 'intersection';
+
+    // Track stall/wait frames for deadlock detection (including clean Keep-Clear yield waits & IDM queues)
+    if (isBoundaryStuck || isOpenStoppedStall || blockedByStoppedVehicle || isIdmQueueHold || isYieldHolding) {
       const count = (vehicleStuckFrames.get(vehicle.id) ?? 0) + 1;
       vehicleStuckFrames.set(vehicle.id, count);
-      const here = sampleSurfaceAtPoint(nextX, nextY, tiles);
-      const inComplexZone = here.kind === 'roundabout' || here.kind === 'intersection' || here.kind === 'curve';
-      const triggerAt = isBoundaryStuck ? 6 : inComplexZone ? 14 : 22;
-      if (count >= triggerAt) {
+
+      // CRITICAL: Never enter sideways K-turn reverse-wiggling for vehicle queues inside roundabouts or
+      // intersections (causes jackknifed multi-car knots like image_bb67ede0!). Keep sideways unstuck
+      // strictly for curb/median pinches or truly blocked two-way straights/curves where bypass fails.
+      const allowSidewaysUnstuck =
+        isBoundaryStuck ||
+        (isOpenStoppedStall && !inConflictZone) ||
+        (!inConflictZone && (blockedByStoppedVehicle || isIdmQueueHold));
+      const triggerAt = isBoundaryStuck || isOpenStoppedStall ? 6 : 20;
+      if (allowSidewaysUnstuck && count >= triggerAt) {
         vehicleUnstuckStates.set(vehicle.id, {
           phase: 'reverse_left',
           framesInPhase: 0,
@@ -1449,4 +1904,361 @@ export function findBestSpawnPose(
   }
 
   return null;
+}
+
+/**
+ * Helper to find the cleanest lane-aligned escape step (forward along lane, lane-change
+ * between inner/outer roundabout ring, flip wrong-way to CCW, demi-tour onto inverse lane,
+ * or slide apart overlaps).
+ */
+function findSequentialEscapePose(
+  vehicle: PlacedVehicle,
+  def: VehicleDefinition,
+  tiles: PlacedTile[],
+  otherVehicles: PlacedVehicle[],
+  wrongWay: boolean,
+  allowDemiTour: boolean = false
+): {
+  x: number;
+  y: number;
+  heading: number;
+  speed: number;
+  bypassTargetId?: string;
+  isDemiTour?: boolean;
+} | null {
+  const here = sampleSurfaceAtPoint(vehicle.x, vehicle.y, tiles);
+  if (!here.tile) return null;
+
+  const currFwd = headingToForward(vehicle.heading);
+  const candidates: Array<{
+    x: number;
+    y: number;
+    h: number;
+    speed: number;
+    score: number;
+    bypassTargetId?: string;
+    isDemiTour?: boolean;
+  }> = [];
+
+  const isRoundabout = here.tile.typeId === 'roundabout_standard';
+  let inRoundaboutRing = false;
+
+  if (isRoundabout) {
+    const center = C * 1.5;
+    const worldCx = here.tile.gridX * C + center;
+    const worldCy = here.tile.gridY * C + center;
+    const lx = here.localX ?? center;
+    const ly = here.localY ?? center;
+    const rx = lx - center;
+    const ry = ly - center;
+    const r = Math.hypot(rx, ry) || 1;
+    inRoundaboutRing = r <= 188;
+    const ccwLocal = { x: ry / r, y: -rx / r };
+    const ccwWorld = rotateLocalVector(ccwLocal.x, ccwLocal.y, here.tile.rotation);
+    const ccwHeading = normalizeAngle((Math.atan2(ccwWorld.x, -ccwWorld.y) * 180) / Math.PI);
+    const radUnit = rotateLocalVector(rx / r, ry / r, here.tile.rotation);
+    const innerR = def.length >= 65 ? 126 : 122;
+
+    // 1. If facing wrong-way OR twisted sideways (>50° off CCW) inside the ring, prioritize straightening to CCW
+    const isTwistedInRing = currFwd.x * ccwWorld.x + currFwd.y * ccwWorld.y < 0.65;
+    if ((wrongWay || isTwistedInRing) && inRoundaboutRing) {
+      const targetRadii = def.length >= 65 ? [r, 152, 128] : [r, 156, 122];
+      for (const tr of targetRadii) {
+        for (const tangOff of [0, 8, -8, 18, -18, 28, -28]) {
+          const cx = vehicle.x + radUnit.x * (tr - r) + ccwWorld.x * tangOff;
+          const cy = vehicle.y + radUnit.y * (tr - r) + ccwWorld.y * tangOff;
+          if (validateVehiclePlacement(cx, cy, ccwHeading, def, tiles, otherVehicles, vehicle.id).valid) {
+            candidates.push({ x: cx, y: cy, h: ccwHeading, speed: 34, score: 120 - Math.abs(tangOff) });
+          }
+        }
+      }
+    }
+
+    // 2. Lane change inside the wide 85px ring (prefer moving outer -> inner left lane to bypass jams!)
+    if (inRoundaboutRing) {
+      const myTheta = Math.atan2(vehicle.y - worldCy, vehicle.x - worldCx);
+      let outerBlockerId: string | undefined;
+      let outerBlockerArc = Infinity;
+      if (r > 134) {
+        for (const o of otherVehicles) {
+          const oR = Math.hypot(o.x - worldCx, o.y - worldCy);
+          if (oR <= 130 || oR > 198) continue;
+          const oTheta = Math.atan2(o.y - worldCy, o.x - worldCx);
+          let dTheta = myTheta - oTheta;
+          while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+          while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+          const oArc = dTheta * r;
+          if (oArc >= -10 && oArc <= 220 && oArc < outerBlockerArc) {
+            outerBlockerArc = oArc;
+            outerBlockerId = o.id;
+          }
+        }
+      }
+
+      const targetRadii = r > 136 ? [innerR, 154] : [156, innerR];
+      for (const tr of targetRadii) {
+        for (const tangOff of [10, 20, -10, -20, 0]) {
+          const cx = worldCx + radUnit.x * tr + ccwWorld.x * tangOff;
+          const cy = worldCy + radUnit.y * tr + ccwWorld.y * tangOff;
+          if (validateVehiclePlacement(cx, cy, ccwHeading, def, tiles, otherVehicles, vehicle.id).valid) {
+            const forwardBonus = tangOff > 0 ? 35 : tangOff === 0 ? 18 : 5;
+            const bypassToInner = r > 136 && tr <= 130 && !!outerBlockerId;
+            const innerBypassBonus = bypassToInner ? 28 : 0;
+            candidates.push({
+              x: cx,
+              y: cy,
+              h: ccwHeading,
+              speed: tangOff >= 0 ? 36 : -20,
+              score: 70 + forwardBonus + innerBypassBonus - Math.abs(tr - r) * 0.3,
+              bypassTargetId: bypassToInner ? outerBlockerId : undefined,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Generic forward or backward slide strictly along the vehicle's own heading (separates red-box overlaps!)
+  for (const d of [8, -8, 14, -14, 22, -22]) {
+    const cx = vehicle.x + currFwd.x * d;
+    const cy = vehicle.y + currFwd.y * d;
+    if (validateVehiclePlacement(cx, cy, vehicle.heading, def, tiles, otherVehicles, vehicle.id).valid) {
+      candidates.push({
+        x: cx,
+        y: cy,
+        h: vehicle.heading,
+        speed: d >= 0 ? 28 : -24,
+        score: (d > 0 ? 50 : 40) - Math.abs(d) * 0.6,
+      });
+    }
+  }
+
+  // 4. Demi-tour (180° U-turn) onto the inverse road lane when persistently blocked on a two-way
+  // straight, curve, or roundabout entry/exit leg (never inside the one-way circulating ring,
+  // never on one-way roads, and never across divided medians).
+  const isDivided = here.tile.hasMiddleLine !== false && here.tile.middleLineType === 'divided';
+  if (
+    allowDemiTour &&
+    vehicle.driveMode === 'auto' &&
+    !inRoundaboutRing &&
+    here.tile.laneMode !== 'one_way' &&
+    !isDivided
+  ) {
+    const rightVec = getRightVector(currFwd.x, currFwd.y);
+    const invHeading = normalizeAngle(vehicle.heading + 180);
+    const invFwd = headingToForward(invHeading);
+    const shift = getLaneOffsetDistance(here.tile) * 2;
+    const demiSpots = [
+      { x: vehicle.x - rightVec.x * shift + invFwd.x * 10, y: vehicle.y - rightVec.y * shift + invFwd.y * 10, bonus: 6 },
+      { x: vehicle.x - rightVec.x * shift, y: vehicle.y - rightVec.y * shift, bonus: 4 },
+      { x: vehicle.x - rightVec.x * shift - invFwd.x * 10, y: vehicle.y - rightVec.y * shift - invFwd.y * 10, bonus: 2 },
+      { x: vehicle.x, y: vehicle.y, bonus: 0 },
+    ];
+    for (const spot of demiSpots) {
+      const surf = sampleSurfaceAtPoint(spot.x, spot.y, tiles);
+      if (
+        !surf.onSurface ||
+        !surf.tile ||
+        surf.tile.laneMode === 'one_way' ||
+        surf.isDividedMedian ||
+        isWrongWayOnSurface(surf, invHeading)
+      ) {
+        continue;
+      }
+      if (validateVehiclePlacement(spot.x, spot.y, invHeading, def, tiles, otherVehicles, vehicle.id).valid) {
+        candidates.push({
+          x: spot.x,
+          y: spot.y,
+          h: invHeading,
+          speed: 44,
+          score: 56 + spot.bonus,
+          isDemiTour: true,
+        });
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  const best = candidates[0];
+  return {
+    x: best.x,
+    y: best.y,
+    heading: best.h,
+    speed: best.speed,
+    bypassTargetId: best.bypassTargetId,
+    isDemiTour: best.isDemiTour,
+  };
+}
+
+export interface StepAllVehiclesResult {
+  vehicles: PlacedVehicle[];
+  feedbackById: Record<string, VehicleRuntimeFeedback>;
+  changed: boolean;
+}
+
+/**
+ * Advances all vehicles by `dt` seconds and then runs a global **car-by-car jam cluster resolver**:
+ * whenever 2+ auto-drive vehicles stall or overlap in the same cluster, it frees one lead vehicle
+ * at a time (wrong-way first, then overlapping red-box cars, then front-most cars via forward/lane-change/reverse)
+ * while briefly holding the rest of the cluster steady so they stop pushing into each other.
+ */
+export function stepAllVehicles(
+  vehicles: PlacedVehicle[],
+  dt: number,
+  getInputForVehicle: (vehicle: PlacedVehicle) => VehicleControlInput,
+  tiles: PlacedTile[],
+  portsCache?: CalculatedPort[],
+  rng: () => number = Math.random
+): StepAllVehiclesResult {
+  const activePorts = portsCache ?? analyzePortConnections(tiles);
+  const working = vehicles.map((v) => ({ ...v }));
+  const feedbackById: Record<string, VehicleRuntimeFeedback> = {};
+  let changed = false;
+
+  for (let i = 0; i < working.length; i++) {
+    const v = working[i];
+    const others = working.filter((_, idx) => idx !== i);
+    const result = stepVehicle(v, dt, getInputForVehicle(v), tiles, others, activePorts, rng);
+    if (
+      Math.abs(result.vehicle.x - v.x) > 0.001 ||
+      Math.abs(result.vehicle.y - v.y) > 0.001 ||
+      Math.abs(result.vehicle.heading - v.heading) > 0.01 ||
+      Math.abs(result.vehicle.speed - v.speed) > 0.01
+    ) {
+      changed = true;
+    }
+    working[i] = result.vehicle;
+    feedbackById[v.id] = result.feedback;
+  }
+
+  // Update per-vehicle jam stall counters
+  const jammedIds = new Set<string>();
+  for (let i = 0; i < working.length; i++) {
+    const prev = vehicles[i];
+    const curr = working[i];
+    const fb = feedbackById[curr.id];
+    const isAutoRunning = curr.driveMode === 'auto' && curr.isRunning && curr.targetSpeed > 5;
+    if (!isAutoRunning) {
+      jamStuckFrames.delete(curr.id);
+      continue;
+    }
+    const moved = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+    const isTrouble =
+      moved < 0.25 || fb.wrongWay || fb.collidingVehicleIds.length > 0 || fb.blockedBy === 'vehicle_collision';
+    if (isTrouble) {
+      const nextCount = (jamStuckFrames.get(curr.id) ?? 0) + 1;
+      jamStuckFrames.set(curr.id, nextCount);
+      if (nextCount >= 14 || fb.collidingVehicleIds.length > 0 || fb.wrongWay) {
+        jammedIds.add(curr.id);
+      }
+    } else {
+      jamStuckFrames.delete(curr.id);
+    }
+  }
+
+  // Build connected jam clusters (vehicles within 140px or directly colliding)
+  const visited = new Set<string>();
+  for (const seedId of jammedIds) {
+    if (visited.has(seedId)) continue;
+    const clusterIds: string[] = [];
+    const queue = [seedId];
+    visited.add(seedId);
+
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      clusterIds.push(id);
+      const vA = working.find((v) => v.id === id)!;
+      const fbA = feedbackById[id];
+      for (const otherId of jammedIds) {
+        if (visited.has(otherId)) continue;
+        const vB = working.find((v) => v.id === otherId)!;
+        const dist = Math.hypot(vA.x - vB.x, vA.y - vB.y);
+        if (dist <= 145 || fbA.collidingVehicleIds.includes(otherId)) {
+          visited.add(otherId);
+          queue.push(otherId);
+        }
+      }
+    }
+
+    // Only activate sequential car-by-car freeing when a cluster actually has a persistent jam or overlap
+    const maxStuck = Math.max(...clusterIds.map((id) => jamStuckFrames.get(id) ?? 0));
+    const hasOverlap = clusterIds.some((id) => feedbackById[id].collidingVehicleIds.length > 0);
+    const hasWrongWay = clusterIds.some((id) => feedbackById[id].wrongWay);
+    if (!hasOverlap && !hasWrongWay && maxStuck < 24) continue;
+    if (clusterIds.length < 2 && !hasOverlap && !hasWrongWay && maxStuck < 34) continue;
+
+    // Prioritize freeing ONE vehicle at a time:
+    // 1) Wrong-way vehicle inside a roundabout (must flip/clear first!)
+    // 2) Overlapping red-box vehicle (separate cleanly along lane!)
+    // 3) Longest-stalled vehicle in the cluster
+    const ordered = [...clusterIds].sort((a, b) => {
+      const fbA = feedbackById[a];
+      const fbB = feedbackById[b];
+      if (fbA.wrongWay !== fbB.wrongWay) return fbA.wrongWay ? -1 : 1;
+      const ovA = fbA.collidingVehicleIds.length > 0;
+      const ovB = fbB.collidingVehicleIds.length > 0;
+      if (ovA !== ovB) return ovA ? -1 : 1;
+      return (jamStuckFrames.get(b) ?? 0) - (jamStuckFrames.get(a) ?? 0);
+    });
+
+    // Try to free the highest-priority car that actually has a valid escape move
+    let freedId: string | null = null;
+    for (const candidateId of ordered) {
+      const idx = working.findIndex((v) => v.id === candidateId);
+      if (idx === -1) continue;
+      const cand = working[idx];
+      const def = getVehicleDefinition(cand.typeId);
+      const others = working.filter((_, i) => i !== idx);
+      const allowDemiTour = (jamStuckFrames.get(candidateId) ?? 0) >= 24;
+      const esc = findSequentialEscapePose(
+        cand,
+        def,
+        tiles,
+        others,
+        feedbackById[candidateId].wrongWay,
+        allowDemiTour
+      );
+      if (esc) {
+        working[idx] = { ...cand, x: esc.x, y: esc.y, heading: esc.heading, speed: esc.speed };
+        if (esc.bypassTargetId) {
+          vehicleOvertakeStates.set(candidateId, {
+            targetVehicleId: esc.bypassTargetId,
+            active: true,
+            isBypass: true,
+          });
+        } else if (esc.isDemiTour) {
+          vehicleNavDecisions.delete(candidateId);
+          vehicleOvertakeStates.delete(candidateId);
+          vehicleStuckFrames.delete(candidateId);
+        }
+        const surf = sampleSurfaceAtPoint(esc.x, esc.y, tiles);
+        feedbackById[candidateId] = {
+          onSurface: surf.onSurface,
+          surfaceKind: surf.kind,
+          wrongWay: isWrongWayOnSurface(surf, esc.heading),
+          blockedBy: undefined,
+          collidingVehicleIds: [],
+          braking: false,
+        };
+        jamStuckFrames.set(candidateId, 0);
+        freedId = candidateId;
+        changed = true;
+        break;
+      }
+    }
+
+    // Hold the other jammed vehicles in this cluster steady while the freed car clears out
+    if (freedId && clusterIds.length >= 2) {
+      for (const otherId of clusterIds) {
+        if (otherId === freedId) continue;
+        const idx = working.findIndex((v) => v.id === otherId);
+        if (idx !== -1 && Math.abs(working[idx].speed) < 35) {
+          working[idx] = { ...working[idx], speed: 0 };
+        }
+      }
+    }
+  }
+
+  return { vehicles: working, feedbackById, changed };
 }

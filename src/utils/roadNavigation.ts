@@ -470,11 +470,13 @@ export function isWrongWayOnSurface(sample: SurfaceSample, heading: number): boo
     const rx = (sample.localX ?? center) - center;
     const ry = (sample.localY ?? center) - center;
     const r = Math.hypot(rx, ry);
+    // Straight entry/exit leg mouths carry two-way crossing traffic transitioning into/out of the ring
+    const inLegMouth = r > 162 && (Math.abs(rx) <= (sample.halfWidth ?? 50) + 4 || Math.abs(ry) <= (sample.halfWidth ?? 50) + 4);
     // Inside the circulating ring, painted arrows always flow counter-clockwise: (ry/r, -rx/r)
-    if (r >= 95 && r <= 185) {
+    if (r >= 95 && r <= 185 && !inLegMouth) {
       const localArrow = { x: ry / r, y: -rx / r };
       const worldArrow = rotateLocalVector(localArrow.x, localArrow.y, tile.rotation);
-      return fwd.x * worldArrow.x + fwd.y * worldArrow.y < -0.3;
+      return fwd.x * worldArrow.x + fwd.y * worldArrow.y < -0.5;
     }
     return false;
   }
