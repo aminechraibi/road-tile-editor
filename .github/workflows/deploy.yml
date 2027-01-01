@@ -20,26 +20,18 @@ jobs:
     outputs:
       enabled: ${{ steps.gate.outputs.enabled }}
     steps:
-      - name: Check whether GitHub Pages deployment is enabled
+      - name: Check whether GitHub Pages deployment is explicitly disabled
         id: gate
         shell: bash
         env:
           ENABLE_PAGES_VAR: ${{ vars.ENABLE_PAGES }}
-          REPO_PRIVATE: ${{ github.event.repository.private }}
-          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ "$ENABLE_PAGES_VAR" = "true" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "GitHub Pages deployment enabled via ENABLE_PAGES variable."
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "Manual trigger detected; attempting optional GitHub Pages deployment."
-          elif [ "$REPO_PRIVATE" = "true" ]; then
+          if [ "$ENABLE_PAGES_VAR" = "false" ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping GitHub Pages deployment because this repository is private. Set repository variable ENABLE_PAGES=true to enable."
+            echo "::notice::Skipping GitHub Pages deployment because repository variable ENABLE_PAGES=false."
           else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping optional GitHub Pages deployment. Set repository variable ENABLE_PAGES=true to deploy automatically."
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Attempting GitHub Pages deployment (non-fatal if Pages is unavailable or disabled)."
           fi
 
   build:
@@ -48,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      pages_ready: ${{ steps.pages.outcome == 'success' && 'true' || 'false' }}
+      pages_ready: ${{ steps.upload.outcome == 'success' && 'true' || 'false' }}
 
     steps:
       - name: Checkout
@@ -89,17 +81,29 @@ jobs:
         id: pages
         continue-on-error: true
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Notice if Pages is unavailable
         if: steps.pages.outcome != 'success'
         run: |
-          echo "::notice::GitHub Pages is not enabled or not supported on this repository plan; skipping Pages upload and deployment."
+          echo "::notice::GitHub Pages could not be configured on this repository (enable Pages with Source: GitHub Actions in repo Settings, or check repo plan/permissions). Skipping Pages deployment without failing."
 
       - name: Build production site
         if: steps.pages.outcome == 'success'
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
-        run: npm run build
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          BASE="${PAGES_BASE_PATH:-}"
+          if [ -z "$BASE" ]; then
+            BASE="./"
+          else
+            case "$BASE" in
+              */) ;;
+              *) BASE="${BASE}/" ;;
+            esac
+          fi
+          VITE_BASE_PATH="$BASE" npm run build
 
       - name: Verify built output
         if: steps.pages.outcome == 'success'
@@ -111,11 +115,18 @@ jobs:
           test -f dist/manifest.webmanifest
           test -f dist/theme-init.js
 
-      - name: Upload Pages artifact
+      - name: Upload Pages artifact (optional)
+        id: upload
         if: steps.pages.outcome == 'success'
+        continue-on-error: true
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+      - name: Notice if Pages artifact upload failed
+        if: steps.pages.outcome == 'success' && steps.upload.outcome != 'success'
+        run: |
+          echo "::notice::GitHub Pages artifact upload failed; skipping deployment without failing."
 
   deploy:
     needs: build
@@ -127,6 +138,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy to GitHub Pages (optional)
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Notice if Pages deployment failed
+        if: steps.deployment.outcome != 'success'
+        run: |
+          echo "::notice::GitHub Pages deployment could not complete; workflow marked successful because Pages deployment is optional."
